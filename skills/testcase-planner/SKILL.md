@@ -4,11 +4,11 @@ description: 测试规划器 - 基于软件测试理论（等价类划分、边�
 allowed-tools: Read, Write, Bash
 ---
 
-# 测试规划器（testcase-planner）v3.0 - 基于测试理论重构
+# 测试规划器（testcase-planner）
 
 将 `clarified-requirements/` 中的完备需求拆解为结构化的测试规划，输出测试项（Item）和测试点（Point）到 `test-case/plan.md`。
 
-**v3.0 更新**: 基于软件测试理论（等价类划分、边界值分析、正交实验、场景法）进行规划，而非凭感觉。
+**核心特性**: 基于软件测试理论（等价类划分、边界值分析、正交实验、场景法）进行规划，而非凭感觉。
 
 ## 理论基础
 

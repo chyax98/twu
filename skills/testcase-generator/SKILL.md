@@ -4,11 +4,11 @@ description: 测试用例生成器 - 基于等价类划分和边界值分析理�
 allowed-tools: Read, Write, Bash, Glob
 ---
 
-# 测试用例生成器（testcase-generator）v3.0 - 基于测试理论重构
+# 测试用例生成器（testcase-generator）
 
 根据 `test-case/plan.md` 中的测试规划，按 POINT 生成基于测试理论的高质量用例，输出到 `test-case/{模块}/{测试点}.md`。
 
-**v3.0 更新**: 严格基于等价类划分和边界值分析理论，而非"场景化"的模糊概念。
+**核心特性**: 严格基于等价类划分和边界值分析理论，而非"场景化"的模糊概念。
 
 ## 理论基础
 
@@ -316,7 +316,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates
 ```bash
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py "test-case/"
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
-  "test-case/all_cases.jsonl" -o "test-case/export.xlsx"
+  "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
 
 ---
@@ -418,7 +418,7 @@ interface ImportRow {
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py [path]
 ```
 
-**新增校验项（v3.0）**:
+**校验项**:
 - `--check-equivalence`: 检查等价类覆盖
 - `--check-boundary`: 检查边界值覆盖
 
@@ -452,7 +452,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py [inpu
 
 ## 理论对比
 
-| 维度 | v2.0 "场景化" | v3.0 "理论驱动" |
+| 维度 | 传统方式 | 理论驱动方式 |
 |------|--------------|---------------|
 | **方法论** | 凭感觉的"场景" | 等价类+边界值理论 |
 | **用例数** | "3-5个"（凭感觉） | 基于等价类数量计算 |
