@@ -9,11 +9,11 @@
 ```mermaid
 flowchart TD
     A[clarified-requirements/index.md<br/>完备需求] --> B["/twu:testcase-plan<br/>生成测试规划"]
-    B --> C[test-case/plan.jsonl]
+    B --> C[test-case/plan.md]
     C --> D{人工审阅规划}
     D -->|调整| C
     D -->|确认| E["/twu:testcase-gen<br/>分批生成用例"]
-    E --> F[test-case/{item}/{point}.jsonl]
+    E --> F["test-case/{item}/{point}.md"]
     F --> G{人工审阅用例}
     G -->|有问题| H[Git diff 纠偏]
     H --> E
@@ -27,8 +27,8 @@ flowchart TD
 
 | 阶段 | 命令 | 输入 | 输出 | 人工动作 |
 |------|------|------|------|----------|
-| **1. 测试规划** | `/twu:testcase-plan` | `clarified-requirements/index.md` | `test-case/plan.jsonl` | 审阅调整规划 |
-| **2. 用例生成** | `/twu:testcase-gen` | `plan.jsonl` | `test-case/{item}/{point}.jsonl` | 审阅用例、Git纠偏 |
+| **1. 测试规划** | `/twu:testcase-plan` | `clarified-requirements/index.md` | `test-case/plan.md` | 审阅调整规划 |
+| **2. 用例生成** | `/twu:testcase-gen` | `plan.md` | `test-case/{item}/{point}.md` | 审阅用例、Git纠偏 |
 
 ---
 
@@ -62,14 +62,14 @@ flowchart TD
 
 ```
 test-case/
-├── plan.jsonl                    # 测试规划（ITEM + POINT 列表）
+├── plan.md                       # 测试规划（ITEM + POINT 列表，Markdown）
 ├── user-login/                   # ITEM: 用户登录
-│   ├── phone-verification.jsonl  # POINT: 手机号验证码登录
-│   └── third-party.jsonl         # POINT: 第三方登录
+│   ├── phone-verification.md     # POINT: 手机号验证码登录（Markdown）
+│   └── third-party.md            # POINT: 第三方登录
 ├── order-management/             # ITEM: 订单管理
-│   ├── create-order.jsonl
-│   └── cancel-order.jsonl
-├── all_cases.jsonl               # 所有用例合并
+│   ├── create-order.md
+│   └── cancel-order.md
+├── all_cases.jsonl               # 所有用例合并（JSON Lines，供导出用）
 └── export.xlsx                   # Excel 导出
 ```
 
@@ -80,7 +80,7 @@ test-case/
 ### 1. 分批生成（避免上下文溢出）
 
 - **按 POINT 分批**：每次生成 1 个 POINT 的用例（5-15 条）
-- **独立文件存储**：每个 POINT 一个 `.jsonl` 文件
+- **独立文件存储**：每个 POINT 一个 `.md` 文件
 - **可并行操作**：不同 POINT 可由不同 AI 会话处理
 
 ### 2. 场景化设计（避免用例冗余）
@@ -89,10 +89,17 @@ test-case/
 - **不追求全覆盖**：聚焦核心路径和高风险场景
 - **避免重复**：相似场景合并，不同参数不重复编写
 
-### 3. Git 纠偏（人机协作）
+### 3. Markdown 格式（可读性 + Git 友好）
+
+- **规划文件**：`plan.md`（清晰的层级结构）
+- **用例文件**：`{item}/{point}.md`（按场景组织）
+- **易于审阅**：直接在编辑器中查看和修改
+- **Git diff 友好**：文本格式，变更清晰可见
+
+### 4. Git 纠偏（人机协作）
 
 ```
-用户修改 JSONL → Git diff 感知变更 → AI 学习修改模式 → 后续批次自适应
+用户修改 MD → Git diff 感知变更 → AI 学习修改模式 → 后续批次自适应
 ```
 
 **示例**：
@@ -101,7 +108,7 @@ test-case/
 AI 识别：后续所有异常用例的预期结果都补充错误码
 ```
 
-### 4. 用例质量原则
+### 5. 用例质量原则
 
 - **可执行**：步骤清晰、可操作
 - **可判定**：预期结果明确、可验证
@@ -110,34 +117,34 @@ AI 识别：后续所有异常用例的预期结果都补充错误码
 
 ---
 
-## 用例 Schema
+## 用例 Markdown 格式
 
-```typescript
-interface TestCase {
-  scene: string;      // 测试场景（3-8字）
-  name: string;       // 用例名称（以"验证"开头）
-  priority: "P1" | "P2" | "P3" | "P4" | "P5";
-  neg: boolean;       // 是否反向用例（异常场景）
-  pre: string;        // 前置条件
-  steps: string;      // 测试步骤（分号分隔）
-  expected: string;   // 预期结果
-  notes?: string;     // 备注
-}
+### 示例（单个用例）
+
+```markdown
+### 用例 2.2: 验证连续 3 次输入错误后账号冻结
+
+- **优先级**: P1
+- **用例标题**: 验证连续 3 次输入错误验证码后账号被冻结 30 分钟
+- **测试类型**: 功能
+- **是否反向用例**: 是
+- **前置条件**: 用户已获取验证码
+- **操作步骤**:
+  1. 打开登录页面，输入手机号并获取验证码
+  2. 输入错误验证码，点击登录
+  3. 重复步骤 2 共 3 次
+  4. 第 3 次失败后，尝试重新获取验证码
+- **预期结果**:
+  1. 第 3 次失败后提示"验证码输入错误次数过多，请 30 分钟后重试"
+  2. "获取验证码"按钮禁用
+  3. 30 分钟内无法获取新验证码
+- **标签**: 安全防护, 账号冻结
+- **备注**: 冻结期间后台记录异常日志
 ```
 
-**示例**：
-```json
-{
-  "scene": "验证码错误",
-  "name": "验证连续3次输入错误验证码后账号被冻结",
-  "priority": "P1",
-  "neg": true,
-  "pre": "用户已获取验证码",
-  "steps": "1. 输入手机号；2. 输入错误验证码；3. 点击登录；4. 重复步骤2-3共3次",
-  "expected": "第3次失败后提示'验证码输入错误次数过多，请30分钟后重试'，账号冻结30分钟",
-  "notes": "冻结期间无法获取新验证码"
-}
-```
+### 完整格式规范
+
+详见：`../../2-specs/testcase-markdown-format.md`
 
 ---
 
@@ -157,8 +164,9 @@ interface TestCase {
 1. **规划先行**：先确定 ITEM/POINT 结构，再生成用例
 2. **分批迭代**：按 POINT 分批，每批审阅通过后继续
 3. **Git 版本控制**：所有产物纳入 Git，可回溯
-4. **人机协作**：AI 生成初稿，人工审阅修正，AI 学习优化
-5. **场景化思维**：从业务场景出发，不是从字段枚举
+4. **Markdown 格式**：易读易改，Git diff 友好
+5. **人机协作**：AI 生成初稿，人工审阅修正，AI 学习优化
+6. **场景化思维**：从业务场景出发，不是从字段枚举
 
 ---
 
@@ -166,5 +174,6 @@ interface TestCase {
 
 - **阶段 1 详细流程**：`02-testcase-plan.md`
 - **阶段 2 详细流程**：`03-testcase-generate.md`
-- **用例 Schema 规范**：`../../2-specs/testcase-schema.md`
+- **Markdown 格式规范**：`../../2-specs/testcase-markdown-format.md`
+- **字段规范（导出用）**：`../../2-specs/testcase-schema.md`
 - **导出格式说明**：`04-testcase-export.md`

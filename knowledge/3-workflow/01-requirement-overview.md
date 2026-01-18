@@ -27,11 +27,102 @@ flowchart TD
 
 ## 三个阶段
 
-| 阶段 | 命令 | 输入 | 输出 | 人工动作 |
-|------|------|------|------|----------|
-| **1. 需求解析** | `/twu:req-parse` | `original-requirements/` | `cleaned-requirements/index.md` | 审阅修正 |
-| **2. 需求测试** | `/twu:req-test` | `cleaned-requirements/index.md` | `clarified-requirements/issues.md` | 填写答案 |
-| **3. 需求合并** | `/twu:req-merge` | `issues.md` (已回答) | `clarified-requirements/index.md` | 最终确认 |
+| 阶段 | 命令 | Skill | 输入 | 输出 | 人工动作 |
+|------|------|-------|------|------|----------|
+| **1. 需求解析** | `/twu:req-parse` | `req-parser` | `original-requirements/` | `cleaned-requirements/index.md` | 审阅修正 |
+| **2. 需求测试** | `/twu:req-test` | `req-tester` | `cleaned-requirements/index.md` | `clarified-requirements/issues.md` | 填写答案 |
+| **3. 需求合并** | `/twu:req-merge` | `req-merger` | `issues.md` (已回答) | `clarified-requirements/index.md` | 最终确认 |
+
+---
+
+## Skill 能力要求
+
+### 1. req-parser（需求解析 Skill）
+
+**核心能力**：
+- 多格式文档解析（PDF、Word、图片、Markdown、TXT）
+- 多模态内容理解（文字 OCR + 图片视觉理解）
+- 文档结构识别（标题层级、列表、表格）
+- 上下文关联（为图片生成场景化描述）
+
+**输入**：
+- `original-requirements/` 目录下的原始文档
+
+**输出**：
+- `cleaned-requirements/index.md`（统一格式的 Markdown）
+- `cleaned-requirements/assets/`（提取的图片资源）
+
+**质量要求**：
+- 保留原始章节编号和层级结构
+- 图片描述需结合上下文，不能仅罗列视觉元素
+- 表格转换为 Markdown 表格格式
+- 专业术语识别准确率 > 95%
+
+---
+
+### 2. req-tester（需求测试 Skill）
+
+**核心能力**：
+- 多维度需求分析（基于 21 类问题类型）
+- 业务背景理解（结合 CLAUDE.md）
+- 问题优先级判定（critical/warning/info/question）
+- 结构化问题输出（Markdown 格式）
+
+**输入**：
+- `cleaned-requirements/index.md`
+- `CLAUDE.md`（业务背景）
+
+**输出**：
+- `clarified-requirements/issues.md`（问题清单）
+
+**分析维度**（详见 `05-issue-types-reference.md`）：
+- **P0 必检**（5类）：需求完整性、需求一致性、异常容错、边界条件、需求可测性
+- **P1 高风险**（5类）：并发冲突、数据一致性、安全合规、角色权限、状态流转
+- **P2 体验**（4类）：界面元素、易用性、性能要求、兼容性
+- **P3 优化**（4类）：需求建议、必要性、降级容错、可追溯性
+- **P4 技术**（3类）：技术可行性、依赖关系、时序约束
+
+**质量要求**：
+- P0 问题检出率 > 90%
+- 问题描述具体，可直接回答（不能太抽象）
+- 每个问题需关联具体章节位置
+- 优先级判定准确（阻塞上线的必须标为 critical）
+
+---
+
+### 3. req-merger（需求合并 Skill）
+
+**核心能力**：
+- 问题回答解析和分类
+- 智能合并（新增/修正/冲突处理）
+- 结构化输出（按功能模块组织）
+- 完整性校验（确保问题回答全部整合）
+
+**输入**：
+- `cleaned-requirements/index.md`（原始需求）
+- `clarified-requirements/issues.md`（已填写回答）
+- `CLAUDE.md`（业务背景）
+
+**输出**：
+- `clarified-requirements/index.md`（完备需求）
+
+**合并策略**：
+- **新增信息**：补充到对应章节的"补充说明"或"异常处理"小节
+- **修正信息**：更新原有描述，保留合理部分
+- **冲突信息**：优先采用问题回答的内容，标注信息来源
+- **缺失细节**：基于行业经验补充默认值和常规处理
+
+**输出格式要求**：
+- 每个功能点包含：功能描述、正常流程、异常处理、界面元素、数据定义
+- 异常处理建议使用表格格式（场景 | 处理逻辑 | 提示文案）
+- 标注信息来源（原始需求 / 问题回答 #X）
+- 无歧义、可直接作为测试用例生成的输入
+
+---
+
+## Skill 开发规范
+
+参见：`twu/knowledge/2-specs/skill-definition.md`
 
 ---
 
