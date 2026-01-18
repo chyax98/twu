@@ -570,7 +570,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py "test-ca
 
 # 导出 Excel
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
-  "test-case/all_cases.jsonl" -o "test-case/export.xlsx"
+  "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
 
 ---
