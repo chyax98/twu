@@ -295,6 +295,24 @@ grep -A 5 "critical" clarified-requirements/issues.md | grep -c "<!-- 请在此�
 - 原文：「管理员可以管理用户」
 - 问题：具体哪些操作？普通用户能做什么？
 
+## 停止点
+
+✅ **完备需求生成完成**
+
+**产物**：
+- `clarified-requirements/index.md` (完备需求文档)
+- `clarified-requirements/issues.md` (已回答的问题清单)
+
+**质量保证**：
+- 所有问题都已得到澄清
+- 需求描述清晰、可测试
+- 边界条件和异常场景已明确
+
+**下一步**：
+- 人工审阅完备需求文档
+- 确认无误后进入测试用例阶段
+- 执行 `/twu:testcase-plan` 开始测试规划
+
 ## 异常处理
 
 | 错误 | 处理方式 |

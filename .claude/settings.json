@@ -1,0 +1,9 @@
+{
+  "hooks": {
+    "SessionEnd": {
+      "command": "bash",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/session-end.sh"],
+      "description": "自动提交工作区更改"
+    }
+  }
+}

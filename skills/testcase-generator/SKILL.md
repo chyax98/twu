@@ -335,6 +335,11 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
 - 边界值全覆盖
 - 用例数量合理（基于理论，非凭感觉）
 
+**下一步**：
+- 在编辑器中查看生成的测试用例
+- 根据业务理解调整用例（AI 会通过 Git diff 学习）
+- 导出为 Excel/XMind 格式交付测试团队
+
 **统计示例**：
 ```
 📊 生成统计（基于测试理论）:

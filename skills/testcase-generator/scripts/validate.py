@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 """
-JSONL 格式验证工具（基于 docsv2 规范）
+Markdown 表格格式验证工具（基于 docs 规范）
 
-Schema:
-- scene: string
-- name: string (以"验证"开头)
-- priority: string (P1-P5)
-- neg: boolean
-- pre: string (分号分隔)
-- steps: string (分号分隔)
-- expected: string
-- notes: string (可选)
+Schema (ImportRow):
+- 优先级: P1-P5
+- 用例标题: string
+- 操作步骤: string
+- 预期结果: string
+- 测试类型: 功能|兼容性|易用性|性能|稳定性|安全性|可靠性
+- 前置条件: string (可选)
+- 是否反向用例: 是|否 (可选)
+- 标签: string (可选)
 
 用法：
-    python validate.py cases.jsonl
-    python validate.py --single case.jsonl
+    python validate.py cases.md
+    python validate.py --single case.md
 """
 
-import json
 import sys
 import argparse
+import re
 from pathlib import Path
 from typing import List, Dict, Tuple
 from collections import Counter
@@ -36,127 +36,146 @@ class ValidationError:
         id_str = f" {self.case_id}" if self.case_id else ""
         return f"{self.file_path}:{self.line_num}{id_str} [{self.error_type}] {self.message}"
 
-def load_jsonl(file_path: Path) -> Tuple[List[Tuple[int, Dict]], List[ValidationError]]:
-    objects = []
+def parse_markdown_table(file_path: Path) -> Tuple[List[Tuple[int, Dict]], List[ValidationError]]:
+    """解析 Markdown 表格"""
+    cases = []
     errors = []
+
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
-            for line_num, line in enumerate(f, 1):
-                line = line.strip()
-                if not line or line.startswith('#'):
-                    continue
-                try:
-                    obj = json.loads(line)
-                    objects.append((line_num, obj))
-                except json.JSONDecodeError as e:
-                    errors.append(ValidationError(str(file_path), line_num, "语法错误", f"JSON 解析失败：{e}"))
+            lines = f.readlines()
     except Exception as e:
-        errors.append(ValidationError(str(file_path), 0, "文件错误", f"无法读取文件：{e}"))
-    return objects, errors
+        errors.append(ValidationError(str(file_path), 0, "FILE_ERROR", f"无法读取文件: {e}"))
+        return cases, errors
 
-def validate_business_rules(objects: List[Tuple[int, Dict]], file_path: Path) -> Tuple[List[ValidationError], List[ValidationError]]:
+    # 查找表格
+    in_table = False
+    headers = []
+    header_line_num = 0
+
+    for line_num, line in enumerate(lines, 1):
+        line = line.strip()
+
+        # 跳过空行和注释
+        if not line or line.startswith('#'):
+            continue
+
+        # 检测表格头
+        if line.startswith('|') and '优先级' in line:
+            in_table = True
+            header_line_num = line_num
+            # 解析表头
+            headers = [h.strip() for h in line.split('|')[1:-1]]
+            continue
+
+        # 跳过分隔行
+        if in_table and re.match(r'\|[\s\-:]+\|', line):
+            continue
+
+        # 解析数据行
+        if in_table and line.startswith('|'):
+            cells = [c.strip() for c in line.split('|')[1:-1]]
+
+            if len(cells) != len(headers):
+                errors.append(ValidationError(
+                    str(file_path), line_num, "FORMAT_ERROR",
+                    f"列数不匹配: 期望 {len(headers)} 列，实际 {len(cells)} 列"
+                ))
+                continue
+
+            # 构建字典
+            case = {}
+            for i, header in enumerate(headers):
+                case[header] = cells[i] if i < len(cells) else ""
+
+            cases.append((line_num, case))
+
+        # 表格结束
+        if in_table and not line.startswith('|'):
+            in_table = False
+
+    return cases, errors
+
+def validate_case(case: Dict, line_num: int, file_path: str) -> List[ValidationError]:
+    """验证单个测试用例"""
     errors = []
-    warnings = []
-    
-    # docsv2 Schema
-    required_fields = ['scene', 'name', 'priority', 'neg', 'pre', 'steps', 'expected']
-    
-    # 规则 1：名称唯一性
-    names = [obj.get('name') for _, obj in objects if 'name' in obj]
-    name_counts = Counter(names)
-    for dup_name, count in name_counts.items():
-        if count > 1:
-            line_nums = [ln for ln, obj in objects if obj.get('name') == dup_name]
-            errors.append(ValidationError(str(file_path), line_nums[0], "重复名称", f"用例名称 '{dup_name}' 重复"))
 
-    for line_num, obj in objects:
-        case_name = obj.get('name', '?')
+    # 必填字段
+    required_fields = ["优先级", "用例标题", "操作步骤", "预期结果", "测试类型"]
+    for field in required_fields:
+        if field not in case or not case[field].strip():
+            errors.append(ValidationError(
+                file_path, line_num, "MISSING_FIELD",
+                f"缺少必填字段: {field}",
+                case.get("用例标题", "")
+            ))
 
-        # 规则 2：必填字段
-        for field in required_fields:
-            if field not in obj:
-                errors.append(ValidationError(str(file_path), line_num, "缺少字段", f"缺少必填字段 '{field}'", case_name))
+    # 验证优先级
+    if "优先级" in case:
+        priority = case["优先级"].strip()
+        if priority not in ["P1", "P2", "P3", "P4", "P5"]:
+            errors.append(ValidationError(
+                file_path, line_num, "INVALID_PRIORITY",
+                f"无效的优先级: {priority}，应为 P1-P5",
+                case.get("用例标题", "")
+            ))
 
-        # 规则 3：优先级
-        if 'priority' in obj:
-            if obj['priority'] not in {'P1', 'P2', 'P3', 'P4', 'P5'}:
-                errors.append(ValidationError(str(file_path), line_num, "优先级错误", f"应为 P1-P5，实际：{obj['priority']}", case_name))
+    # 验证测试类型
+    if "测试类型" in case:
+        test_type = case["测试类型"].strip()
+        valid_types = ["功能", "兼容性", "易用性", "性能", "稳定性", "安全性", "可靠性"]
+        if test_type not in valid_types:
+            errors.append(ValidationError(
+                file_path, line_num, "INVALID_TEST_TYPE",
+                f"无效的测试类型: {test_type}",
+                case.get("用例标题", "")
+            ))
 
-        # 规则 4：neg 类型
-        if 'neg' in obj and not isinstance(obj['neg'], bool):
-            errors.append(ValidationError(str(file_path), line_num, "类型错误", "neg 应为 boolean", case_name))
+    # 验证是否反向用例
+    if "是否反向用例" in case and case["是否反向用例"].strip():
+        neg = case["是否反向用例"].strip()
+        if neg not in ["是", "否"]:
+            errors.append(ValidationError(
+                file_path, line_num, "INVALID_NEG",
+                f"'是否反向用例'应为'是'或'否'，当前值: {neg}",
+                case.get("用例标题", "")
+            ))
 
-        # 规则 5：名称规范
-        if 'name' in obj and not obj['name'].startswith("验证"):
-            warnings.append(ValidationError(str(file_path), line_num, "名称规范", "建议以 '验证' 开头", case_name))
+    return errors
 
-        # 规则 6：步骤规范 (string + 分号)
-        if 'steps' in obj:
-            if not isinstance(obj['steps'], str):
-                errors.append(ValidationError(str(file_path), line_num, "类型错误", "steps 应为 string", case_name))
-            elif "；" not in obj['steps'] and ";" not in obj['steps'] and len(obj['steps'].split()) < 2:
-                 warnings.append(ValidationError(str(file_path), line_num, "步骤规范", "建议包含多个步骤，使用分号分隔", case_name))
+def validate_file(file_path: Path) -> Tuple[int, List[ValidationError]]:
+    """验证单个文件"""
+    cases, parse_errors = parse_markdown_table(file_path)
+    all_errors = parse_errors.copy()
 
-        # 规则 7：前置条件 (string)
-        if 'pre' in obj and not isinstance(obj['pre'], str):
-             errors.append(ValidationError(str(file_path), line_num, "类型错误", "pre 应为 string", case_name))
+    for line_num, case in cases:
+        case_errors = validate_case(case, line_num, str(file_path))
+        all_errors.extend(case_errors)
 
-    return errors, warnings
+    return len(cases), all_errors
 
 def main():
-    parser = argparse.ArgumentParser(description='JSONL 验证工具 (docsv2)')
-    parser.add_argument('files', nargs='+', help='JSONL 文件')
-    parser.add_argument('--single', action='store_true', help='单文件模式（失败时直接退出）')
+    parser = argparse.ArgumentParser(description="验证 Markdown 测试用例格式")
+    parser.add_argument("file", help="要验证的 Markdown 文件")
+    parser.add_argument("--single", action="store_true", help="验证单个文件")
     args = parser.parse_args()
 
-    all_files = []
-    for pattern in args.files:
-        p = Path(pattern)
-        if p.is_file():
-            all_files.append(p)
-        else:
-            parent = p.parent if p.parent.exists() else Path('.')
-            all_files.extend(parent.glob(p.name))
-
-    if not all_files:
-        print("❌ 未找到文件")
+    file_path = Path(args.file)
+    if not file_path.exists():
+        print(f"❌ 文件不存在: {file_path}")
         sys.exit(1)
 
-    total_obj = 0
-    all_errs = []
-    all_warns = []
+    total_cases, errors = validate_file(file_path)
 
-    for f in all_files:
-        objs, errs = load_jsonl(f)
-        total_obj += len(objs)
-        all_errs.extend(errs)
-        if not errs:
-            e, w = validate_business_rules(objs, f)
-            all_errs.extend(e)
-            all_warns.extend(w)
-
-            if e:
-                 print(f"❌ {f}: {len(e)} 个错误")
-            elif w:
-                 print(f"⚠️  {f}: {len(w)} 个警告")
-            else:
-                 print(f"✅ {f}: 通过")
-        else:
-             print(f"❌ {f}: 语法错误")
-
-    if all_errs:
-        print("\n=== 错误详情 ===")
-        for e in all_errs:
-            print(str(e))
+    if errors:
+        print(f"❌ 发现 {len(errors)} 个错误:")
+        for error in errors:
+            print(f"  {error}")
         sys.exit(1)
-    
-    if all_warns:
-        print("\n=== 警告详情 ===")
-        for w in all_warns:
-            print(str(w))
+    else:
+        print(f"✅ 验证通过: {total_cases} 个用例")
+        sys.exit(0)
 
-    print(f"\n✅ 验证通过: {len(all_files)} 个文件, {total_obj} 条用例")
-    sys.exit(0)
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
+

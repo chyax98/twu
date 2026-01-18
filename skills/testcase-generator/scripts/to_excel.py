@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """
-将 JSONL 测试用例转换为 Excel 格式 (Docsv2 schema)
+将 Markdown 测试用例转换为 Excel 格式 (基于 docs 规范)
 
-Schema:
-- item: 对应Excel"模块/测试项"
-- point: 对应Excel"测试点/子项"
-- name: 用例标题
-- priority: 优先级
-- steps: 步骤 (分号分隔字符串)
-- expected: 预期结果 (字符串)
-- neg: 是否反向 (bool)
+Schema (ImportRow):
+- 优先级: P1-P5
+- 用例标题: string
+- 操作步骤: string
+- 预期结果: string
+- 测试类型: 功能|兼容性|易用性|性能|稳定性|安全性|可靠性
+- 前置条件: string (可选)
+- 是否反向用例: 是|否 (可选)
+- 标签: string (可选)
+- 测试项: string (从文件路径提取)
+- 测试点: string (从文件路径提取)
 """
 
-import json
 import sys
 import argparse
+import re
 from pathlib import Path
+from typing import List, Dict
 
 try:
     import yaml
@@ -33,24 +37,72 @@ except ImportError:
 DEFAULT_CONFIG = {
     "sheet_name": "测试用例",
     "columns": [
-        {"field": "item", "header": "测试模块", "width": 20},
-        {"field": "point", "header": "测试点", "width": 20},
-        {"field": "name", "header": "用例标题", "width": 40},
-        {"field": "priority", "header": "优先级", "width": 8, "center": True},
-        {"field": "pre", "header": "前置条件", "width": 25},
-        {"field": "steps", "header": "操作步骤", "width": 50, "wrap": True},
-        {"field": "expected", "header": "预期结果", "width": 40, "wrap": True},
-        {"field": "neg", "header": "类型", "width": 10, "type": "bool", "true_text": "反向", "false_text": "正向", "center": True},
-        {"field": "notes", "header": "备注", "width": 15},
+        {"field": "测试项", "header": "测试模块", "width": 20},
+        {"field": "测试点", "header": "测试点", "width": 20},
+        {"field": "用例标题", "header": "用例标题", "width": 40},
+        {"field": "优先级", "header": "优先级", "width": 8, "center": True},
+        {"field": "前置条件", "header": "前置条件", "width": 25},
+        {"field": "操作步骤", "header": "操作步骤", "width": 50, "wrap": True},
+        {"field": "预期结果", "header": "预期结果", "width": 40, "wrap": True},
+        {"field": "测试类型", "header": "测试类型", "width": 12, "center": True},
+        {"field": "是否反向用例", "header": "类型", "width": 10, "center": True},
+        {"field": "标签", "header": "标签", "width": 15},
     ]
 }
+
+def parse_markdown_table(file_path: Path) -> List[Dict]:
+    """解析 Markdown 表格"""
+    cases = []
+
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            lines = f.readlines()
+    except Exception as e:
+        print(f"⚠️  无法读取文件 {file_path}: {e}")
+        return cases
+
+    in_table = False
+    headers = []
+
+    for line in lines:
+        line = line.strip()
+
+        # 跳过空行和注释
+        if not line or line.startswith('#'):
+            continue
+
+        # 检测表格头
+        if line.startswith('|') and '优先级' in line:
+            in_table = True
+            headers = [h.strip() for h in line.split('|')[1:-1]]
+            continue
+
+        # 跳过分隔行
+        if in_table and re.match(r'\|[\s\-:]+\|', line):
+            continue
+
+        # 解析数据行
+        if in_table and line.startswith('|'):
+            cells = [c.strip() for c in line.split('|')[1:-1]]
+
+            if len(cells) == len(headers):
+                case = {}
+                for i, header in enumerate(headers):
+                    case[header] = cells[i]
+                cases.append(case)
+
+        # 表格结束
+        if in_table and not line.startswith('|'):
+            in_table = False
+
+    return cases
 
 def load_template(template_path: Path = None, input_dir: Path = None) -> dict:
     if yaml is None: return DEFAULT_CONFIG
     paths = []
     if template_path: paths.append(template_path)
     if input_dir: paths.append(input_dir / "export_template.yaml")
-    
+
     for p in paths:
         if p.exists():
             try:
@@ -82,10 +134,8 @@ def get_field_value(case: dict, col: dict, idx: int):
     return val
 
 def to_excel(input_file, output_file, config):
-    cases = []
-    with open(input_file, 'r') as f:
-        for line in f:
-            if line.strip(): cases.append(json.loads(line))
+    # 从 Markdown 文件读取用例
+    cases = parse_markdown_table(input_file)
 
     if not cases:
         print("❌ 无用例数据")
@@ -135,16 +185,16 @@ def to_excel(input_file, output_file, config):
     print(f"✅ 导出成功: {output_file} ({len(cases)} 条)")
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("input", type=Path)
-    parser.add_argument("-o", "--output", type=Path, required=True)
-    parser.add_argument("-t", "--template", type=Path)
+    parser = argparse.ArgumentParser(description='Markdown 测试用例转 Excel 工具')
+    parser.add_argument("input", type=Path, help='输入 Markdown 文件 (all_cases.md)')
+    parser.add_argument("-o", "--output", type=Path, required=True, help='输出 Excel 文件')
+    parser.add_argument("-t", "--template", type=Path, help='Excel 模板配置文件')
     args = parser.parse_args()
-    
+
     if not args.input.exists():
         print("❌ 输入不存在")
         sys.exit(1)
-        
+
     config = load_template(args.template)
     to_excel(args.input, args.output, config)
 
