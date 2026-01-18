@@ -1,6 +1,6 @@
 ---
 name: req-merger
-description: 需求分析器 - 多维度审视需求，识别问题并生成完备需求
+description: 需求分析器 - 对需求文档进行深度分析，从完整性、明确性、一致性等维度识别问题，生成问题清单供用户澄清，最终输出完备需求。当用户执行 /twu:req-merge 命令或需要合并需求澄清结果时使用。
 allowed-tools: Read, Write, Bash
 ---
 
@@ -41,6 +41,21 @@ cat CLAUDE.md
 
 对需求文档的每个段落/功能点进行审视：
 
+**⚠️ 思维链引导**：
+
+在进行需求分析时，必须进行深度思考和推理：
+
+1. **系统性分析**：逐段审视需求，从完整性、明确性、一致性等多个维度识别问题
+2. **可测试性验证**：每个需求点都要问"能直接写测试用例吗？"，不能则深挖原因
+3. **问题分类推理**：识别问题类型（边界缺失、歧义描述、逻辑矛盾等）并给出依据
+4. **优先级评估**：评估每个问题对测试工作的影响程度
+
+**推理过程要求**：
+- 明确说明为什么某个需求描述不够清晰
+- 列出所有可能遗漏的边界条件和异常场景
+- 解释问题的严重程度判断依据
+- 提供具体可行的澄清建议
+
 **思考链（CoT）**：
 ```
 1. 阅读段落内容
@@ -57,83 +72,115 @@ cat CLAUDE.md
 
 #### Step 1.3: 生成问题清单
 
-输出 `cleaned-requirements/issues.json`：
+**参考规范**：`docs/需求处理/03-requirement-test.md`
 
-```json
-[
-  {
-    "id": 1,
-    "type": "边界缺失",
-    "severity": "high",
-    "quote": "用户可以上传图片",
-    "question": "图片大小和格式有什么限制？",
-    "hint": "建议明确：支持格式、大小上限、分辨率限制",
-    "answer": ""
-  }
-]
+输出 `clarified-requirements/issues.md`：
+
+```markdown
+# 需求问题清单
+
+## 问题 1 [边界缺失 · critical]
+> 位置：3.2 图片上传功能
+
+**问题描述**：
+用户可以上传图片，但未说明：
+1. 支持哪些图片格式？
+2. 图片大小上限是多少？
+3. 分辨率有限制吗？
+
+**建议**：
+建议明确：支持格式（jpg/png/gif）、大小上限（5MB）、分辨率限制（4096x4096）
+
+**回答**：
+<!-- 请在此填写答案 -->
+
+---
 ```
 
-**字段说明**：
-- `id`: 问题编号，自增
-- `type`: 问题类型（见分析维度）
-- `severity`: 严重程度
-  - `high`: 阻塞测试用例编写，必须回答
-  - `medium`: 影响测试覆盖率
-  - `low`: 建议优化
-- `quote`: 原文引用（便于定位）
-- `question`: 具体问题
-- `hint`: 建议答案方向
-- `answer`: 用户填写（初始为空）
+**格式说明**：
+- **问题标题**：`## 问题 N [问题类型 · 优先级]`
+- **问题类型**：参考 `docs/需求处理/05-issue-types-reference.md` 的21类问题类型
+- **优先级**：critical > warning > info > question
+- **位置**：引用原文的章节号或段落
+- **问题描述**：具体的问题内容
+- **建议**：（可选）建议的解决方案
+- **回答**：用户填写区域
 
 #### Step 1.4: 校验格式
 
+检查生成的 `clarified-requirements/issues.md` 文件：
+
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/req-merger/scripts/validate_issues.py cleaned-requirements/issues.json
+# 检查文件是否存在
+test -f clarified-requirements/issues.md && echo "✅ issues.md 已生成" || echo "❌ issues.md 生成失败"
 ```
 
-- **验证通过**：继续
-- **验证失败**：修正 JSON 格式后重试（注意检查中文引号转义）
+**验证要点**：
+- 文件格式正确（Markdown）
+- 每个问题包含必要的部分（问题描述、回答区域）
+- 优先级标注清晰
 
-#### Step 1.5: 生成可视化编辑器
+**自我修正机制**：
+
+如果校验发现问题，执行以下修正流程（最多重试3次）：
+
+1. **分析问题类型**：
+   - 格式错误 → 修正 Markdown 格式（标题、列表、代码块）
+   - 问题描述不清晰 → 补充具体细节和上下文
+   - 缺少关键维度 → 补充遗漏的分析维度（边界、异常、权限等）
+   - 优先级判断不当 → 重新评估问题的影响程度
+
+2. **重新生成**：
+   - 保留正确的问题
+   - 修正或补充有问题的部分
+   - 再次执行校验
+
+3. **质量检查**：
+   - 确保每个 critical 问题都有明确的位置引用
+   - 确保问题描述具体可回答（避免开放式问题）
+   - 确保建议具有可操作性
+
+#### Step 1.5: 用户编辑问题清单
+
+**说明**：由于 issues.md 是 Markdown 格式，用户可以直接在文本编辑器中打开并填写答案。
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/scripts/generate_editor.py \
-    --type issues \
-    --input cleaned-requirements/issues.json \
-    --output cleaned-requirements/issues-editor.html
-```
-
-#### Step 1.6: 打开浏览器
-
-```bash
+# 在编辑器中打开 issues.md
 # macOS
-open cleaned-requirements/issues-editor.html
+open clarified-requirements/issues.md
 
 # Linux
-xdg-open cleaned-requirements/issues-editor.html
+xdg-open clarified-requirements/issues.md
 
 # Windows
-start cleaned-requirements/issues-editor.html
+start clarified-requirements/issues.md
 ```
+
+**编辑指导**：
+- 在每个问题的 `**回答**:` 部分填写答案
+- 可以删除 `<!-- 请在此填写答案 -->` 注释
+- 保持 Markdown 格式不变
+
+#### Step 1.6: 等待用户完成
+
+用户在文本编辑器中填写 `clarified-requirements/issues.md` 的答案。
 
 ### 停止点 1
 
 ⏸️ **问题识别完成，等待用户澄清**
 
 **产物**：
-- `cleaned-requirements/issues.json`
-- `cleaned-requirements/issues-editor.html` （可视化编辑器）
+- `clarified-requirements/issues.md`
 
 **下一步**：
 
-🌐 **已在浏览器中打开问题清单编辑器**
+📝 **请在文本编辑器中编辑 issues.md**
 
-请在浏览器中:
-1. 查看所有识别出的问题（按严重程度分列）
-2. 点击卡片展开填写答案
-3. **必须回答所有 High 优先级问题**（Medium 和 Low 可选）
-4. 完成后点击「导出 JSON」按钮
-5. 将导出的文件保存到原位置覆盖 `cleaned-requirements/issues.json`
+编辑指导:
+1. 打开 `clarified-requirements/issues.md`
+2. 在每个问题的 `**回答**:` 部分填写答案
+3. **必须回答所有 critical 优先级问题**（warning 和 info 可选）
+4. 保存文件
 
 完成后，在终端输入「继续」
 
@@ -145,20 +192,19 @@ start cleaned-requirements/issues-editor.html
 
 #### Step 2.1: 检查答案
 
-```python
-# 伪代码
-issues = load("issues.json")
-unanswered_high = [i for i in issues if i.severity == "high" and not i.answer]
-if unanswered_high:
-    print(f"还有 {len(unanswered_high)} 个高优先级问题未回答，请先完成")
-    return
+检查 `clarified-requirements/issues.md` 中的答案完整性：
+
+```bash
+# 检查 critical 问题是否都已回答
+grep -A 5 "critical" clarified-requirements/issues.md | grep -c "<!-- 请在此填写答案 -->"
 ```
+
+如果仍有未回答的 critical 问题，提示用户完成。
 
 #### Step 2.2: 整合答案
 
-1. 复制 `cleaned-requirements/` → `clarified-requirements/`
-2. 读取 `issues.json` 中的答案
-3. 将答案整合到需求文档中
+1. 读取 `clarified-requirements/issues.md` 中的答案
+2. 将答案整合到需求文档中
 
 **整合策略**：
 
@@ -256,4 +302,4 @@ if unanswered_high:
 | 需求文档不存在 | 提示先执行 `/twu:req-parse` |
 | 高优先级问题未回答 | 阻止进入 Phase 2 |
 | 答案格式错误 | 提示修正后重试 |
-| issues.json 不存在 | 从 Phase 1 开始 |
+| issues.md 不存在 | 从 Phase 1 开始 |
