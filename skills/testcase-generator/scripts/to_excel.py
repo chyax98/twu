@@ -1,30 +1,19 @@
 #!/usr/bin/env python3
 """
-将 Markdown 测试用例转换为 Excel 格式 (基于 docs 规范)
+将测试用例导出为 Excel 格式
 
-Schema (ImportRow):
-- 优先级: P1-P5
-- 用例标题: string
-- 操作步骤: string
-- 预期结果: string
-- 测试类型: 功能|兼容性|易用性|性能|稳定性|安全性|可靠性
-- 前置条件: string (可选)
-- 是否反向用例: 是|否 (可选)
-- 标签: string (可选)
-- 测试项: string (从文件路径提取)
-- 测试点: string (从文件路径提取)
+基于 knowledge/2-specs/testcase-text-protocol-v0.1.md 规范
+支持从标签格式的 Markdown 文件导出到 Excel
+
+用法：
+    python to_excel.py test-case/all_cases.md -o output.xlsx
+    python to_excel.py test-case/ -o output.xlsx
 """
 
 import sys
 import argparse
-import re
 from pathlib import Path
-from typing import List, Dict
-
-try:
-    import yaml
-except ImportError:
-    yaml = None
+from typing import List, Dict, Optional
 
 try:
     from openpyxl import Workbook
@@ -34,169 +23,229 @@ except ImportError:
     print("❌ 需要安装 openpyxl: `uv add openpyxl`")
     sys.exit(1)
 
-DEFAULT_CONFIG = {
-    "sheet_name": "测试用例",
-    "columns": [
-        {"field": "测试项", "header": "测试模块", "width": 20},
-        {"field": "测试点", "header": "测试点", "width": 20},
-        {"field": "用例标题", "header": "用例标题", "width": 40},
-        {"field": "优先级", "header": "优先级", "width": 8, "center": True},
-        {"field": "前置条件", "header": "前置条件", "width": 25},
-        {"field": "操作步骤", "header": "操作步骤", "width": 50, "wrap": True},
-        {"field": "预期结果", "header": "预期结果", "width": 40, "wrap": True},
-        {"field": "测试类型", "header": "测试类型", "width": 12, "center": True},
-        {"field": "是否反向用例", "header": "类型", "width": 10, "center": True},
-        {"field": "标签", "header": "标签", "width": 15},
-    ]
-}
+from parse_text_protocol import parse_test_cases, TestCase
 
-def parse_markdown_table(file_path: Path) -> List[Dict]:
-    """解析 Markdown 表格"""
-    cases = []
+
+# Excel 列配置
+EXCEL_COLUMNS = [
+    {"field": "item", "header": "测试模块", "width": 20},
+    {"field": "point", "header": "测试点", "width": 20},
+    {"field": "title", "header": "用例标题", "width": 40},
+    {"field": "priority", "header": "优先级", "width": 8, "center": True},
+    {"field": "precondition", "header": "前置条件", "width": 25},
+    {"field": "steps", "header": "操作步骤", "width": 50, "wrap": True},
+    {"field": "expected", "header": "预期结果", "width": 40, "wrap": True},
+    {"field": "test_type", "header": "测试类型", "width": 12, "center": True},
+    {"field": "is_negative", "header": "类型", "width": 10, "center": True},
+]
+
+
+class ExcelExporter:
+    """Excel 导出器"""
+
+    def __init__(self, sheet_name: str = "测试用例"):
+        self.sheet_name = sheet_name
+        self.wb = Workbook()
+        self.ws = self.wb.active
+        self.ws.title = sheet_name
+
+    def export(self, cases_with_meta: List[Dict], output_file: Path):
+        """
+        导出测试用例到 Excel
+
+        Args:
+            cases_with_meta: 包含元数据的用例列表
+            output_file: 输出文件路径
+        """
+        # 写入表头
+        self._write_header()
+
+        # 写入数据
+        self._write_data(cases_with_meta)
+
+        # 应用样式
+        self._apply_styles()
+
+        # 保存文件
+        self.wb.save(output_file)
+        print(f"✅ 导出成功: {output_file}")
+        print(f"   总计 {len(cases_with_meta)} 个用例")
+
+    def _write_header(self):
+        """写入表头"""
+        for col_idx, col_config in enumerate(EXCEL_COLUMNS, 1):
+            cell = self.ws.cell(row=1, column=col_idx)
+            cell.value = col_config["header"]
+            cell.font = Font(bold=True, size=11)
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.font = Font(bold=True, color="FFFFFF", size=11)
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+            # 设置列宽
+            column_letter = get_column_letter(col_idx)
+            self.ws.column_dimensions[column_letter].width = col_config["width"]
+
+    def _write_data(self, cases_with_meta: List[Dict]):
+        """写入数据"""
+        for row_idx, case_data in enumerate(cases_with_meta, 2):
+            for col_idx, col_config in enumerate(EXCEL_COLUMNS, 1):
+                field = col_config["field"]
+                value = case_data.get(field, "")
+
+                cell = self.ws.cell(row=row_idx, column=col_idx)
+                cell.value = value
+
+                # 对齐方式
+                if col_config.get("center"):
+                    cell.alignment = Alignment(horizontal="center", vertical="center")
+                elif col_config.get("wrap"):
+                    cell.alignment = Alignment(wrap_text=True, vertical="top")
+                else:
+                    cell.alignment = Alignment(vertical="top")
+
+    def _apply_styles(self):
+        """应用样式"""
+        # 添加边框
+        thin_border = Border(
+            left=Side(style='thin'),
+            right=Side(style='thin'),
+            top=Side(style='thin'),
+            bottom=Side(style='thin')
+        )
+
+        for row in self.ws.iter_rows(min_row=1, max_row=self.ws.max_row, min_col=1, max_col=len(EXCEL_COLUMNS)):
+            for cell in row:
+                cell.border = thin_border
+
+
+def case_to_excel_row(case: TestCase, item: str = "", point: str = "") -> Dict:
+    """
+    将测试用例对象转换为 Excel 行数据
+
+    Args:
+        case: 测试用例对象
+        item: 测试模块名
+        point: 测试点名
+
+    Returns:
+        Excel 行数据字典
+    """
+    # 步骤和预期结果用中文分号连接
+    steps_str = "；".join(case.steps)
+    expected_str = "；".join(case.expected)
+
+    return {
+        "item": item,
+        "point": point,
+        "title": case.title,
+        "priority": case.priority,
+        "precondition": case.precondition,
+        "steps": steps_str,
+        "expected": expected_str,
+        "test_type": case.test_type,
+        "is_negative": "是" if case.is_negative else "否",
+    }
+
+
+def collect_cases_from_file(file_path: Path) -> List[Dict]:
+    """
+    从单个文件收集用例
+
+    Args:
+        file_path: 文件路径
+
+    Returns:
+        包含元数据的用例列表
+    """
+    cases_with_meta = []
 
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            lines = f.readlines()
+        cases = parse_test_cases(file_path, strict=False)
+
+        # 从文件路径提取模块名和测试点名
+        # 路径格式: test-case/{模块}/{测试点}.md
+        parts = file_path.parts
+        if len(parts) >= 2:
+            item = parts[-2]  # 模块名
+            point = file_path.stem  # 测试点名（不含扩展名）
+        else:
+            item = ""
+            point = file_path.stem
+
+        for case in cases:
+            row_data = case_to_excel_row(case, item, point)
+            cases_with_meta.append(row_data)
+
+        print(f"✅ {item}/{point}: {len(cases)} 个用例")
+
     except Exception as e:
-        print(f"⚠️  无法读取文件 {file_path}: {e}")
-        return cases
+        print(f"⚠️  解析失败 {file_path}: {e}")
 
-    in_table = False
-    headers = []
+    return cases_with_meta
 
-    for line in lines:
-        line = line.strip()
 
-        # 跳过空行和注释
-        if not line or line.startswith('#'):
+def collect_cases_from_directory(dir_path: Path) -> List[Dict]:
+    """
+    从目录收集所有用例
+
+    Args:
+        dir_path: 目录路径
+
+    Returns:
+        包含元数据的用例列表
+    """
+    all_cases = []
+
+    # 遍历所有模块目录
+    for item_dir in dir_path.iterdir():
+        if not item_dir.is_dir():
+            continue
+        if item_dir.name.startswith('.'):
             continue
 
-        # 检测表格头
-        if line.startswith('|') and '优先级' in line:
-            in_table = True
-            headers = [h.strip() for h in line.split('|')[1:-1]]
-            continue
+        # 遍历模块下的所有测试点文件
+        for md_file in item_dir.glob('*.md'):
+            if md_file.name in ['plan.md', 'all_cases.md']:
+                continue
 
-        # 跳过分隔行
-        if in_table and re.match(r'\|[\s\-:]+\|', line):
-            continue
+            cases = collect_cases_from_file(md_file)
+            all_cases.extend(cases)
 
-        # 解析数据行
-        if in_table and line.startswith('|'):
-            cells = [c.strip() for c in line.split('|')[1:-1]]
+    return all_cases
 
-            if len(cells) == len(headers):
-                case = {}
-                for i, header in enumerate(headers):
-                    case[header] = cells[i]
-                cases.append(case)
-
-        # 表格结束
-        if in_table and not line.startswith('|'):
-            in_table = False
-
-    return cases
-
-def load_template(template_path: Path = None, input_dir: Path = None) -> dict:
-    if yaml is None: return DEFAULT_CONFIG
-    paths = []
-    if template_path: paths.append(template_path)
-    if input_dir: paths.append(input_dir / "export_template.yaml")
-
-    for p in paths:
-        if p.exists():
-            try:
-                with open(p, 'r') as f:
-                    c = yaml.safe_load(f)
-                    if c and "excel" in c: return c["excel"]
-            except: pass
-    return DEFAULT_CONFIG
-
-def format_steps(val):
-    if not val: return ""
-    # 已经是字符串，按分号换行显示，增加可读性
-    val = val.replace('；', ';')
-    steps = [s.strip() for s in val.split(';') if s.strip()]
-    return "\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1))
-
-def get_field_value(case: dict, col: dict, idx: int):
-    field = col.get("field")
-    if field == "_index": return idx
-    val = case.get(field, "")
-    
-    ftype = col.get("type", "text")
-    if ftype == "bool":
-        return col.get("true_text", "Y") if val else col.get("false_text", "N")
-    
-    if field == "steps":
-        return format_steps(val)
-    
-    return val
-
-def to_excel(input_file, output_file, config):
-    # 从 Markdown 文件读取用例
-    cases = parse_markdown_table(input_file)
-
-    if not cases:
-        print("❌ 无用例数据")
-        return
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = config.get("sheet_name", "Cases")
-    
-    cols = config.get("columns", DEFAULT_CONFIG["columns"])
-    headers = [c["header"] for c in cols]
-    ws.append(headers)
-
-    # Styles
-    header_fill = PatternFill('solid', fgColor='4F81BD')
-    header_font = Font(bold=True, color='FFFFFF')
-    thin = Side(style='thin')
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-
-    # Header Style
-    for i, cell in enumerate(ws[1], 1):
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal='center', vertical='center')
-        ws.column_dimensions[get_column_letter(i)].width = cols[i-1].get("width", 15)
-
-    # Data
-    for i, case in enumerate(cases, 1):
-        row = []
-        for col in cols:
-            row.append(get_field_value(case, col, i))
-        ws.append(row)
-        
-        # Row Style
-        for j, cell in enumerate(ws[ws.max_row], 0):
-            cell.border = border
-            c_cfg = cols[j]
-            wrap = c_cfg.get("wrap", False)
-            if c_cfg.get("center"):
-                cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=wrap)
-            else:
-                cell.alignment = Alignment(horizontal='left', vertical='top', wrap_text=wrap)
-
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = ws.dimensions
-    wb.save(output_file)
-    print(f"✅ 导出成功: {output_file} ({len(cases)} 条)")
 
 def main():
-    parser = argparse.ArgumentParser(description='Markdown 测试用例转 Excel 工具')
-    parser.add_argument("input", type=Path, help='输入 Markdown 文件 (all_cases.md)')
-    parser.add_argument("-o", "--output", type=Path, required=True, help='输出 Excel 文件')
-    parser.add_argument("-t", "--template", type=Path, help='Excel 模板配置文件')
+    parser = argparse.ArgumentParser(description="将测试用例导出为 Excel 格式")
+    parser.add_argument("input", help="输入文件或目录路径")
+    parser.add_argument("-o", "--output", required=True, help="输出 Excel 文件路径")
     args = parser.parse_args()
 
-    if not args.input.exists():
-        print("❌ 输入不存在")
+    input_path = Path(args.input)
+    output_path = Path(args.output)
+
+    if not input_path.exists():
+        print(f"❌ 路径不存在: {input_path}")
         sys.exit(1)
 
-    config = load_template(args.template)
-    to_excel(args.input, args.output, config)
+    print(f"开始导出测试用例: {input_path}\n")
+
+    # 收集用例
+    if input_path.is_file():
+        cases_with_meta = collect_cases_from_file(input_path)
+    elif input_path.is_dir():
+        cases_with_meta = collect_cases_from_directory(input_path)
+    else:
+        print(f"❌ 无效的路径: {input_path}")
+        sys.exit(1)
+
+    if not cases_with_meta:
+        print("⚠️  没有找到任何测试用例")
+        sys.exit(0)
+
+    # 导出到 Excel
+    exporter = ExcelExporter()
+    exporter.export(cases_with_meta, output_path)
+
 
 if __name__ == "__main__":
     main()

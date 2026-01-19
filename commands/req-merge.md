@@ -100,6 +100,11 @@ description: 分析需求文档，识别问题并生成完备需求
 
 #### Step 2.2: 生成完备需求
 
+```bash
+# 确保输出目录存在
+mkdir -p clarified-requirements
+```
+
 1. 复制 `cleaned-requirements/` → `clarified-requirements/`
 2. 将问题答案整合到文档中：
    - 若答案涉及具体数值，直接更新原文

@@ -1,134 +1,165 @@
 #!/usr/bin/env python3
 """
-合并测试用例 (Markdown 格式)
+合并测试用例文件（标签格式）
 
-遍历 test-case/ 目录，合并所有 {point}.md 到 all_cases.md
+遍历 test-case/ 目录，合并所有测试用例到 all_cases.md
+保持标签格式输出
+
+用法：
+    python merge.py test-case/
 """
 
 import sys
-import re
 from pathlib import Path
 from typing import List, Dict
+from parse_text_protocol import parse_test_cases, TestCase
 
-def parse_markdown_table(file_path: Path) -> List[Dict]:
-    """解析 Markdown 表格"""
-    cases = []
 
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            lines = f.readlines()
-    except Exception as e:
-        print(f"⚠️  无法读取文件 {file_path}: {e}")
-        return cases
+def collect_test_cases(test_case_dir: Path) -> Dict[str, Dict[str, List[TestCase]]]:
+    """
+    收集所有测试用例
 
-    in_table = False
-    headers = []
+    Args:
+        test_case_dir: test-case 目录路径
 
-    for line in lines:
-        line = line.strip()
+    Returns:
+        {模块名: {测试点名: [用例列表]}}
+    """
+    all_cases = {}
 
-        # 跳过空行和注释
-        if not line or line.startswith('#'):
+    # 遍历所有模块目录
+    for item_dir in test_case_dir.iterdir():
+        if not item_dir.is_dir():
+            continue
+        if item_dir.name.startswith('.'):
             continue
 
-        # 检测表格头
-        if line.startswith('|') and '优先级' in line:
-            in_table = True
-            headers = [h.strip() for h in line.split('|')[1:-1]]
-            continue
+        item_name = item_dir.name
+        all_cases[item_name] = {}
 
-        # 跳过分隔行
-        if in_table and re.match(r'\|[\s\-:]+\|', line):
-            continue
+        # 遍历模块下的所有测试点文件
+        for md_file in item_dir.glob('*.md'):
+            if md_file.name in ['plan.md', 'all_cases.md']:
+                continue
 
-        # 解析数据行
-        if in_table and line.startswith('|'):
-            cells = [c.strip() for c in line.split('|')[1:-1]]
+            point_name = md_file.stem  # 文件名（不含扩展名）
 
-            if len(cells) == len(headers):
-                case = {}
-                for i, header in enumerate(headers):
-                    case[header] = cells[i]
-                cases.append(case)
+            try:
+                cases = parse_test_cases(md_file, strict=False)
+                if cases:
+                    all_cases[item_name][point_name] = cases
+                    print(f"✅ {item_name}/{point_name}: {len(cases)} 个用例")
+            except Exception as e:
+                print(f"⚠️  解析失败 {md_file}: {e}")
 
-        # 表格结束
-        if in_table and not line.startswith('|'):
-            in_table = False
+    return all_cases
 
-    return cases
 
-def write_markdown_table(cases: List[Dict], output_file: Path):
-    """写入 Markdown 表格"""
-    if not cases:
-        print("⚠️  没有用例可写入")
-        return
+def write_case_to_markdown(case: TestCase) -> str:
+    """
+    将用例对象转换为标签格式的 Markdown
 
-    # 获取所有字段
-    headers = ["优先级", "用例标题", "操作步骤", "预期结果", "测试类型", "前置条件", "是否反向用例", "标签", "测试项", "测试点"]
+    Args:
+        case: 测试用例对象
 
+    Returns:
+        Markdown 文本
+    """
+    lines = []
+
+    # 标题
+    neg_tag = "[NEG]" if case.is_negative else ""
+    lines.append(f"## [{case.priority}]{neg_tag} {case.title}")
+    lines.append("")
+
+    # 测试类型
+    lines.append(f"[TYPE] {case.test_type}")
+
+    # 前置条件（可选）
+    if case.precondition:
+        lines.append(f"[PRE] {case.precondition}")
+
+    lines.append("")
+
+    # 步骤和预期结果
+    for i, (step, expected) in enumerate(zip(case.steps, case.expected), 1):
+        lines.append(f"[S{i}] {step}")
+        lines.append(f"[E{i}] {expected}")
+        if i < len(case.steps):
+            lines.append("")
+
+    # 备注（可选）
+    if case.note:
+        lines.append("")
+        lines.append(f"[NOTE] {case.note}")
+
+    return "\n".join(lines)
+
+
+def write_merged_file(all_cases: Dict[str, Dict[str, List[TestCase]]], output_file: Path):
+    """
+    写入合并后的文件
+
+    Args:
+        all_cases: {模块名: {测试点名: [用例列表]}}
+        output_file: 输出文件路径
+    """
     with open(output_file, 'w', encoding='utf-8') as f:
-        # 写入表头
-        f.write("| " + " | ".join(headers) + " |\n")
-        f.write("|" + "|".join(["--------"] * len(headers)) + "|\n")
+        f.write("# 测试用例汇总\n\n")
+        f.write("> 本文件由 merge.py 自动生成，包含所有测试用例\n\n")
+        f.write("---\n\n")
 
-        # 写入数据行
-        for case in cases:
-            row = []
-            for header in headers:
-                value = case.get(header, "")
-                row.append(value)
-            f.write("| " + " | ".join(row) + " |\n")
+        total_cases = 0
+
+        # 按模块组织
+        for item_name in sorted(all_cases.keys()):
+            f.write(f"# {item_name}\n\n")
+
+            points = all_cases[item_name]
+            for point_name in sorted(points.keys()):
+                f.write(f"## {point_name}\n\n")
+
+                cases = points[point_name]
+                for case in cases:
+                    case_md = write_case_to_markdown(case)
+                    f.write(case_md)
+                    f.write("\n\n")
+                    total_cases += 1
+
+                f.write("---\n\n")
+
+    print(f"\n✅ 合并完成: {output_file}")
+    print(f"   总计 {total_cases} 个用例")
+
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: merge.py <test-case-dir>")
+        print("用法: python merge.py <test-case-dir>")
+        print("示例: python merge.py test-case/")
         sys.exit(1)
 
     test_case_dir = Path(sys.argv[1])
     if not test_case_dir.exists():
-        print(f"目录不存在: {test_case_dir}")
+        print(f"❌ 目录不存在: {test_case_dir}")
         sys.exit(1)
 
-    all_cases = []
+    if not test_case_dir.is_dir():
+        print(f"❌ 不是目录: {test_case_dir}")
+        sys.exit(1)
 
-    # 遍历所有 item 目录
-    for item_dir in test_case_dir.iterdir():
-        if not item_dir.is_dir():
-            continue
-        if item_dir.name.startswith("."):
-            continue
+    print(f"开始合并测试用例: {test_case_dir}\n")
 
-        item_name = item_dir.name
+    # 收集所有用例
+    all_cases = collect_test_cases(test_case_dir)
 
-        # 遍历该 item 下的所有 point 文件
-        for point_file in item_dir.glob("*.md"):
-            point_name = point_file.stem
-
-            # 解析 Markdown 表格
-            cases = parse_markdown_table(point_file)
-
-            # 添加 item 和 point 字段
-            for case in cases:
-                case["测试项"] = item_name
-                case["测试点"] = point_name
-                all_cases.append(case)
+    if not all_cases:
+        print("⚠️  没有找到任何测试用例")
+        sys.exit(0)
 
     # 写入合并文件
     output_file = test_case_dir / "all_cases.md"
-    write_markdown_table(all_cases, output_file)
+    write_merged_file(all_cases, output_file)
 
-    print(f"✅ 合并完成: {output_file}")
-    print(f"   总计: {len(all_cases)} 条用例")
-
-    # 按 item 统计
-    item_counts = {}
-    for case in all_cases:
-        item = case.get("测试项", "未知")
-        item_counts[item] = item_counts.get(item, 0) + 1
-
-    for item, count in item_counts.items():
-        print(f"   - {item}: {count} 条")
 
 if __name__ == "__main__":
     main()
-

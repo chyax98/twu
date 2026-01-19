@@ -80,7 +80,7 @@ cat test-case/plan.md
 
 5. **即时校验**
    ```bash
-   uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py \
+   uv run skills/testcase-generator/scripts/validate.py \
      --single "test-case/{模块}/{测试点}.md"
    ```
    - 校验通过 → 继续下一个
@@ -100,7 +100,7 @@ cat test-case/plan.md
 #### Step 2.1: 全局校验
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py "test-case/"
+uv run skills/testcase-generator/scripts/validate.py "test-case/"
 ```
 
 检查：
@@ -111,7 +111,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py "test
 #### Step 2.2: 去重检测
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
+uv run skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
 ```
 
 检测：
@@ -127,10 +127,10 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates
 
 ```bash
 # 合并所有用例
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py "test-case/"
+uv run skills/testcase-generator/scripts/merge.py "test-case/"
 
 # 导出 Excel
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
+uv run skills/testcase-generator/scripts/to_excel.py \
   "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
 
@@ -195,32 +195,35 @@ git diff test-case/
 
 ## 用例格式说明
 
-测试用例使用 Markdown 文本协议格式，每个用例包含以下字段：
+测试用例使用 Markdown 文本协议格式（详见 `knowledge/2-specs/testcase-text-protocol-v0.1.md`）：
 
 ```markdown
-### 场景：{测试场景}
+## [P1] 验证首次登录成功
 
-#### 用例：验证{具体验证内容}
+[TYPE] 功能
+[PRE] 用户未注册；短信服务正常
 
-- **优先级**：P1/P2/P3/P4/P5
-- **类型**：正向/反向
-- **前置条件**：{前置条件1}；{前置条件2}
-- **测试步骤**：
-  1. {步骤1，包含具体数据}
-  2. {步骤2，包含具体数据}
-  3. {步骤3，包含具体数据}
-- **预期结果**：{可验证的预期结果}
-- **备注**：{可选，补充说明}
+[S1] 打开登录页面，输入未注册的11位手机号，点击"获取验证码"
+[E1] 收到6位数字验证码短信，按钮变为60秒倒计时
+
+[S2] 输入收到的验证码，点击"登录"按钮
+[E2] 自动创建新账号，登录成功并跳转至首页，首页展示用户手机号（脱敏显示如138****1234）
+
+## [P2][NEG] 验证输入错误验证码提示
+
+[TYPE] 功能
+[PRE] 用户已获取验证码
+
+[S1] 输入错误的6位数字，点击"登录"按钮
+[E1] 登录失败，停留在登录页，提示"验证码错误，请重新输入"，验证码输入框清空
 ```
 
-**字段说明**：
-- **场景**：测试场景描述（2-20字）
-- **用例名称**：必须以"验证"开头（10-100字）
-- **优先级**：P1-P5，见下方定义
-- **类型**：正向（功能正常）或反向（异常/边界）
-- **前置条件**：分号分隔多个条件
-- **测试步骤**：包含具体操作和数据
-- **预期结果**：明确、可验证的结果描述
+**格式规则**：
+- **标题**：`## [P1..P5][NEG可选] 用例标题`（必须以"验证"开头）
+- **必填字段**：`[TYPE]` `[S1]` `[E1]`（步骤和预期结果必须配对）
+- **可选字段**：`[PRE]` `[NOTE]`
+- **字段格式**：`[KEY] 内容`（顶格，标签后空格）
+- **步骤编号**：从 `[S1]` 开始连续递增，每个 `[Sn]` 对应一个 `[En]`
 
 ## 优先级定义
 

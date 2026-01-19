@@ -35,9 +35,6 @@ ls cleaned-requirements/index.md
 ```bash
 # 读取需求文档
 cat cleaned-requirements/index.md
-
-# 读取业务背景
-cat CLAUDE.md
 ```
 
 #### Step 1.2: 多维度识别问题

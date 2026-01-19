@@ -4,8 +4,8 @@
   "description": "基于 Claude Code 的测试工作流自动化插件 - 从需求解析到测试用例生成的完整流程",
   "version": "0.1.0",
   "author": {
-    "name": "TWU Team",
-    "email": "twu@example.com"
+    "name": "longmiao",
+    "email": "longmiao@iflytek.com"
   },
   "repository": {
     "type": "git",

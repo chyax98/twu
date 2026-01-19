@@ -1,181 +1,158 @@
 #!/usr/bin/env python3
 """
-Markdown 表格格式验证工具（基于 docs 规范）
+测试用例文本协议验证工具
 
-Schema (ImportRow):
-- 优先级: P1-P5
-- 用例标题: string
-- 操作步骤: string
-- 预期结果: string
-- 测试类型: 功能|兼容性|易用性|性能|稳定性|安全性|可靠性
-- 前置条件: string (可选)
-- 是否反向用例: 是|否 (可选)
-- 标签: string (可选)
+基于 knowledge/2-specs/testcase-text-protocol-v0.1.md 规范
+验证测试用例文件是否符合标签格式要求
 
 用法：
-    python validate.py cases.md
-    python validate.py --single case.md
+    python validate.py test-case/模块/测试点.md
+    python validate.py test-case/  # 验证整个目录
 """
 
 import sys
 import argparse
-import re
 from pathlib import Path
-from typing import List, Dict, Tuple
-from collections import Counter
+from typing import List, Tuple
+from parse_text_protocol import TextProtocolParser, ParseError, TestCase
 
-class ValidationError:
-    def __init__(self, file_path: str, line_num: int, error_type: str, message: str, case_id: str = None):
-        self.file_path = file_path
-        self.line_num = line_num
-        self.error_type = error_type
-        self.message = message
-        self.case_id = case_id
 
-    def __str__(self):
-        id_str = f" {self.case_id}" if self.case_id else ""
-        return f"{self.file_path}:{self.line_num}{id_str} [{self.error_type}] {self.message}"
+class ValidationResult:
+    """验证结果"""
+    def __init__(self):
+        self.total_files = 0
+        self.total_cases = 0
+        self.errors: List[Tuple[str, ParseError]] = []
+        self.warnings: List[Tuple[str, str]] = []
 
-def parse_markdown_table(file_path: Path) -> Tuple[List[Tuple[int, Dict]], List[ValidationError]]:
-    """解析 Markdown 表格"""
-    cases = []
-    errors = []
+    def add_error(self, file_path: str, error: ParseError):
+        """添加错误"""
+        self.errors.append((file_path, error))
+
+    def add_warning(self, file_path: str, message: str):
+        """添加警告"""
+        self.warnings.append((file_path, message))
+
+    def is_success(self) -> bool:
+        """是否验证成功"""
+        return len(self.errors) == 0
+
+    def print_summary(self):
+        """打印摘要"""
+        print(f"\n{'='*60}")
+        print(f"验证完成")
+        print(f"{'='*60}")
+        print(f"文件数: {self.total_files}")
+        print(f"用例数: {self.total_cases}")
+        print(f"错误数: {len(self.errors)}")
+        print(f"警告数: {len(self.warnings)}")
+
+        if self.errors:
+            print(f"\n❌ 发现 {len(self.errors)} 个错误:")
+            for file_path, error in self.errors:
+                print(f"  {file_path}:{error.line_number} {error.message}")
+
+        if self.warnings:
+            print(f"\n⚠️  发现 {len(self.warnings)} 个警告:")
+            for file_path, message in self.warnings:
+                print(f"  {file_path}: {message}")
+
+        if self.is_success():
+            print(f"\n✅ 所有用例验证通过")
+        else:
+            print(f"\n❌ 验证失败")
+
+
+def validate_file(file_path: Path, result: ValidationResult):
+    """
+    验证单个文件
+
+    Args:
+        file_path: 文件路径
+        result: 验证结果对象
+    """
+    result.total_files += 1
+
+    # 使用非严格模式，收集所有错误
+    parser = TextProtocolParser(strict=False)
 
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            lines = f.readlines()
+        cases = parser.parse_file(file_path)
+        result.total_cases += len(cases)
+
+        # 收集解析过程中的错误
+        for error in parser.errors:
+            result.add_error(str(file_path), error)
+
+        # 额外的业务规则验证
+        for case in cases:
+            # 验证用例标题必须以"验证"开头
+            if not case.title.startswith("验证"):
+                result.add_warning(
+                    str(file_path),
+                    f"Line {case.line_number}: 用例标题建议以'验证'开头: {case.title}"
+                )
+
+    except ParseError as e:
+        result.add_error(str(file_path), e)
     except Exception as e:
-        errors.append(ValidationError(str(file_path), 0, "FILE_ERROR", f"无法读取文件: {e}"))
-        return cases, errors
+        result.add_error(str(file_path), ParseError(f"未知错误: {e}"))
 
-    # 查找表格
-    in_table = False
-    headers = []
-    header_line_num = 0
 
-    for line_num, line in enumerate(lines, 1):
-        line = line.strip()
+def validate_directory(dir_path: Path, result: ValidationResult):
+    """
+    验证目录下的所有测试用例文件
 
-        # 跳过空行和注释
-        if not line or line.startswith('#'):
+    Args:
+        dir_path: 目录路径
+        result: 验证结果对象
+    """
+    # 查找所有 .md 文件（排除 plan.md 和 all_cases.md）
+    md_files = []
+    for item_dir in dir_path.iterdir():
+        if not item_dir.is_dir():
+            continue
+        if item_dir.name.startswith('.'):
             continue
 
-        # 检测表格头
-        if line.startswith('|') and '优先级' in line:
-            in_table = True
-            header_line_num = line_num
-            # 解析表头
-            headers = [h.strip() for h in line.split('|')[1:-1]]
-            continue
+        for md_file in item_dir.glob('*.md'):
+            if md_file.name not in ['plan.md', 'all_cases.md']:
+                md_files.append(md_file)
 
-        # 跳过分隔行
-        if in_table and re.match(r'\|[\s\-:]+\|', line):
-            continue
+    if not md_files:
+        print(f"⚠️  目录 {dir_path} 中没有找到测试用例文件")
+        return
 
-        # 解析数据行
-        if in_table and line.startswith('|'):
-            cells = [c.strip() for c in line.split('|')[1:-1]]
+    print(f"找到 {len(md_files)} 个测试用例文件")
 
-            if len(cells) != len(headers):
-                errors.append(ValidationError(
-                    str(file_path), line_num, "FORMAT_ERROR",
-                    f"列数不匹配: 期望 {len(headers)} 列，实际 {len(cells)} 列"
-                ))
-                continue
+    for md_file in md_files:
+        print(f"验证: {md_file}")
+        validate_file(md_file, result)
 
-            # 构建字典
-            case = {}
-            for i, header in enumerate(headers):
-                case[header] = cells[i] if i < len(cells) else ""
-
-            cases.append((line_num, case))
-
-        # 表格结束
-        if in_table and not line.startswith('|'):
-            in_table = False
-
-    return cases, errors
-
-def validate_case(case: Dict, line_num: int, file_path: str) -> List[ValidationError]:
-    """验证单个测试用例"""
-    errors = []
-
-    # 必填字段
-    required_fields = ["优先级", "用例标题", "操作步骤", "预期结果", "测试类型"]
-    for field in required_fields:
-        if field not in case or not case[field].strip():
-            errors.append(ValidationError(
-                file_path, line_num, "MISSING_FIELD",
-                f"缺少必填字段: {field}",
-                case.get("用例标题", "")
-            ))
-
-    # 验证优先级
-    if "优先级" in case:
-        priority = case["优先级"].strip()
-        if priority not in ["P1", "P2", "P3", "P4", "P5"]:
-            errors.append(ValidationError(
-                file_path, line_num, "INVALID_PRIORITY",
-                f"无效的优先级: {priority}，应为 P1-P5",
-                case.get("用例标题", "")
-            ))
-
-    # 验证测试类型
-    if "测试类型" in case:
-        test_type = case["测试类型"].strip()
-        valid_types = ["功能", "兼容性", "易用性", "性能", "稳定性", "安全性", "可靠性"]
-        if test_type not in valid_types:
-            errors.append(ValidationError(
-                file_path, line_num, "INVALID_TEST_TYPE",
-                f"无效的测试类型: {test_type}",
-                case.get("用例标题", "")
-            ))
-
-    # 验证是否反向用例
-    if "是否反向用例" in case and case["是否反向用例"].strip():
-        neg = case["是否反向用例"].strip()
-        if neg not in ["是", "否"]:
-            errors.append(ValidationError(
-                file_path, line_num, "INVALID_NEG",
-                f"'是否反向用例'应为'是'或'否'，当前值: {neg}",
-                case.get("用例标题", "")
-            ))
-
-    return errors
-
-def validate_file(file_path: Path) -> Tuple[int, List[ValidationError]]:
-    """验证单个文件"""
-    cases, parse_errors = parse_markdown_table(file_path)
-    all_errors = parse_errors.copy()
-
-    for line_num, case in cases:
-        case_errors = validate_case(case, line_num, str(file_path))
-        all_errors.extend(case_errors)
-
-    return len(cases), all_errors
 
 def main():
-    parser = argparse.ArgumentParser(description="验证 Markdown 测试用例格式")
-    parser.add_argument("file", help="要验证的 Markdown 文件")
-    parser.add_argument("--single", action="store_true", help="验证单个文件")
+    parser = argparse.ArgumentParser(description="验证测试用例文本协议格式")
+    parser.add_argument("path", help="要验证的文件或目录路径")
     args = parser.parse_args()
 
-    file_path = Path(args.file)
-    if not file_path.exists():
-        print(f"❌ 文件不存在: {file_path}")
+    path = Path(args.path)
+    if not path.exists():
+        print(f"❌ 路径不存在: {path}")
         sys.exit(1)
 
-    total_cases, errors = validate_file(file_path)
+    result = ValidationResult()
 
-    if errors:
-        print(f"❌ 发现 {len(errors)} 个错误:")
-        for error in errors:
-            print(f"  {error}")
-        sys.exit(1)
+    if path.is_file():
+        validate_file(path, result)
+    elif path.is_dir():
+        validate_directory(path, result)
     else:
-        print(f"✅ 验证通过: {total_cases} 个用例")
-        sys.exit(0)
+        print(f"❌ 无效的路径: {path}")
+        sys.exit(1)
+
+    result.print_summary()
+    sys.exit(0 if result.is_success() else 1)
+
 
 if __name__ == "__main__":
     main()
-

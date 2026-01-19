@@ -58,6 +58,11 @@ description: 根据完备需求生成测试规划（测试项 + 测试点）
 
 ### Step 4: 输出规划
 
+```bash
+# 确保输出目录存在
+mkdir -p test-case
+```
+
 生成 `test-case/plan.md`：
 
 ```markdown
