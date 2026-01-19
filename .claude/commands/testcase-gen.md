@@ -195,7 +195,7 @@ git diff test-case/
 
 ## 用例格式说明
 
-测试用例使用 Markdown 文本协议格式 v0.2（详见 `docs/specs/testcase-text-protocol-v0.1.md`）：
+测试用例使用 Markdown 文本协议格式 v0.2（详见 `docs/specs/测试用例文本协议.md`）：
 
 ```markdown
 ## [P1] 验证首次登录成功

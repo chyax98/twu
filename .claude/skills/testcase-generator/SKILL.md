@@ -237,7 +237,7 @@ POINT: {point_name}
 [预期结果] 1. 预期1。2. 预期2
 ```
 
-**协议规范**: `docs/specs/testcase-text-protocol-v0.1.md`（v0.2版本）
+**协议规范**: `docs/specs/测试用例文本协议.md`（v0.2版本）
 
 # 示例（用户名密码登录）
 
@@ -398,7 +398,7 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.
 
 ## 用例 Schema
 
-**参考规范**：`docs/specs/testcase-import-schema.md`
+**参考规范**：`docs/specs/测试用例导入规范.md`
 
 ```typescript
 export type Priority = "P1" | "P2" | "P3" | "P4" | "P5";
@@ -551,7 +551,7 @@ cat CLAUDE.md
       - P5: 低频场景
 
    # 输出格式
-   Markdown 文本协议格式（v0.2），协议规范 `docs/specs/testcase-text-protocol-v0.1.md`：
+   Markdown 文本协议格式（v0.2），协议规范 `docs/specs/测试用例文本协议.md`：
 
    ```markdown
    ## [P1] 用例标题
@@ -647,7 +647,7 @@ git diff test-case/
 
 ## 用例 Schema
 
-**参考规范**：`docs/specs/testcase-import-schema.md`
+**参考规范**：`docs/specs/测试用例导入规范.md`
 
 ```typescript
 export type Priority = "P1" | "P2" | "P3" | "P4" | "P5";

@@ -4,7 +4,7 @@
 
 **核心原则**：CLI 优先、文件驱动、分批生成、Git 纠偏、所有产物用 Markdown
 
-📖 **[文档中心](docs/README.md)** | 📋 **[产物格式规范](docs/specs/artifact-formats.md)**
+📖 **[文档中心](docs/README.md)** | 📋 **[产物格式规范](docs/specs/产物格式规范.md)**
 
 ## 快速开始
 
@@ -26,7 +26,7 @@ powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 pip install uv
 ```
 
-> 💡 **没有 uv？** 见 [不使用 uv 的完整指南](docs/NO_UV_GUIDE.md)
+> 💡 **没有 uv？** 见 [不使用 uv 的完整指南](docs/不使用uv指南.md)
 
 ---
 
@@ -50,7 +50,7 @@ cd "需求1-用户登录"
 # 在 Claude Code 中执行命令
 ```
 
-**详细说明**：查看 [PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) 了解多需求管理的完整方案
+**详细说明**：查看 [多需求管理方案](docs/多需求管理方案.md) 了解多需求管理的完整方案
 
 ---
 
@@ -113,7 +113,7 @@ my-project/                        # 你的项目
 └── pyproject.toml                 # 依赖配置（共享）
 ```
 
-**详细说明**：[PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
+**详细说明**：[多需求管理方案](docs/多需求管理方案.md)
 
 ### 或：单需求结构
 
@@ -152,7 +152,7 @@ twu/
 ## 常见问题
 
 **Q: 没有 uv 怎么办？**
-A: 查看 [不使用 uv 的完整指南](docs/NO_UV_GUIDE.md)，可以使用 pip + venv 替代。
+A: 查看 [不使用 uv 的完整指南](docs/不使用uv指南.md)，可以使用 pip + venv 替代。
 
 简单示例：
 ```bash
@@ -167,7 +167,7 @@ python .claude/skills/req-parser/scripts/parse_doc.py --input-dir ... --output-d
 A: 安装 uv 后，所有命令都可以直接在 PowerShell/CMD 中运行。
 
 **Q: 如何管理多个需求？**
-A: 推荐使用一个 TWU 工程管理多个需求，每个需求一个子目录。查看 [PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
+A: 推荐使用一个 TWU 工程管理多个需求，每个需求一个子目录。查看 [多需求管理方案](docs/多需求管理方案.md)
 
 **Q: 可以从需求子目录执行命令吗？**
 A: 可以！TWU 使用 `$CLAUDE_PROJECT_DIR` 环境变量，支持从任意子目录执行。
@@ -181,10 +181,10 @@ A: 系统会自动降级到 python-docx，确保已执行 `uv sync` 安装依赖
 ## 更多文档
 
 - 📖 [文档中心](docs/README.md) - 完整的规范和工作流文档
-- 📋 [产物格式规范](docs/specs/artifact-formats.md) - 核心规范
-- 🏗️ [项目结构设计](docs/PROJECT_STRUCTURE.md) - 多需求管理方案
+- 📋 [产物格式规范](docs/specs/产物格式规范.md) - 核心规范
+- 🏗️ [项目结构设计](docs/多需求管理方案.md) - 多需求管理方案
 - 📝 [CLAUDE.md 模板](templates/CLAUDE.md) - 业务背景模板
-- 🔧 [不使用 uv 的指南](docs/NO_UV_GUIDE.md) - pip + venv 替代方案
+- 🔧 [不使用 uv 的指南](docs/不使用uv指南.md) - pip + venv 替代方案
 - 🐛 [报告问题](https://github.com/chyax98/twu/issues) - GitHub Issues
 
 ---
