@@ -367,7 +367,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
 
 ## 用例 Schema
 
-**参考规范**：`docs/测试用例处理/测试用例的规范.md`
+**参考规范**：`docs/specs/testcase-import-schema.md`
 
 ```typescript
 export type Priority = "P1" | "P2" | "P3" | "P4" | "P5";
@@ -520,7 +520,7 @@ cat CLAUDE.md
       - P5: 低频场景
 
    # 输出格式
-   Markdown 表格格式，Schema 参考 `docs/测试用例处理/测试用例的规范.md`：
+   Markdown 表格格式，Schema 参考 `docs/specs/testcase-import-schema.md`：
 
    | 优先级 | 用例标题 | 操作步骤 | 预期结果 | 测试类型 | 前置条件 | 是否反向用例 |
    |--------|----------|----------|----------|----------|----------|--------------|
@@ -611,7 +611,7 @@ git diff test-case/
 
 ## 用例 Schema
 
-**参考规范**：`docs/测试用例处理/测试用例的规范.md`
+**参考规范**：`docs/specs/testcase-import-schema.md`
 
 ```typescript
 export type Priority = "P1" | "P2" | "P3" | "P4" | "P5";

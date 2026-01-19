@@ -2,6 +2,10 @@
 
 基于 Claude Code 的纯 CLI 测试用例生成工具链。
 
+**核心原则**：CLI 优先、文件驱动、分批生成、Git 纠偏、所有产物用 Markdown
+
+📖 **[文档中心](docs/README.md)** | 📋 **[产物格式规范](docs/specs/artifact-formats.md)**
+
 ## 快速开始
 
 ### 1. 安装依赖
