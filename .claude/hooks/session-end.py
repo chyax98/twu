@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Claude Code SessionEnd Hook - 自动提交工作区更改（跨平台）
-使用：uv run hooks/session-end.py
+使用：uv run .claude/hooks/session-end.py
 """
 
 import subprocess

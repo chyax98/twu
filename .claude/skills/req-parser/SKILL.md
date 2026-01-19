@@ -40,7 +40,7 @@ for f in files:
 **PDF/Word 文档**：
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/req-parser/scripts/parse_doc.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
   --input-dir "original-requirements" \
   --output-dir "cleaned-requirements/chunks"
 ```
@@ -137,7 +137,7 @@ cleaned-requirements/
 ### parse_doc.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/req-parser/scripts/parse_doc.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
   --input-dir <输入目录> \
   --output-dir <输出目录> \
   [--force]  # 强制覆盖已有文件

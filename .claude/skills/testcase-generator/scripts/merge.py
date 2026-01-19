@@ -57,7 +57,7 @@ def collect_test_cases(test_case_dir: Path) -> Dict[str, Dict[str, List[TestCase
 
 def write_case_to_markdown(case: TestCase) -> str:
     """
-    将用例对象转换为标签格式的 Markdown
+    将用例对象转换为 v0.2 格式的 Markdown
 
     Args:
         case: 测试用例对象
@@ -68,30 +68,34 @@ def write_case_to_markdown(case: TestCase) -> str:
     lines = []
 
     # 标题
-    neg_tag = "[NEG]" if case.is_negative else ""
+    neg_tag = "[反向]" if case.is_negative else ""
     lines.append(f"## [{case.priority}]{neg_tag} {case.title}")
     lines.append("")
 
     # 测试类型
-    lines.append(f"[TYPE] {case.test_type}")
+    lines.append(f"[测试类型] {case.test_type}")
+
+    # 反向用例标记
+    lines.append(f"[反向用例] {'是' if case.is_negative else '否'}")
 
     # 前置条件（可选）
     if case.precondition:
-        lines.append(f"[PRE] {case.precondition}")
+        lines.append(f"[前置条件] {case.precondition}")
 
     lines.append("")
 
-    # 步骤和预期结果
-    for i, (step, expected) in enumerate(zip(case.steps, case.expected), 1):
-        lines.append(f"[S{i}] {step}")
-        lines.append(f"[E{i}] {expected}")
-        if i < len(case.steps):
-            lines.append("")
+    # 测试步骤（String 格式）
+    steps_str = "。".join([f"{i}. {step}" for i, step in enumerate(case.steps, 1)])
+    lines.append(f"[测试步骤] {steps_str}")
+
+    # 预期结果（String 格式）
+    expected_str = "。".join([f"{i}. {exp}" for i, exp in enumerate(case.expected, 1)])
+    lines.append(f"[预期结果] {expected_str}")
 
     # 备注（可选）
     if case.note:
         lines.append("")
-        lines.append(f"[NOTE] {case.note}")
+        lines.append(f"[备注] {case.note}")
 
     return "\n".join(lines)
 

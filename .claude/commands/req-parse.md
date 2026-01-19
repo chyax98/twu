@@ -43,7 +43,7 @@ description: 解析原始需求文档，转换为标准 Markdown 格式
 
 **PDF/Word 文档**：
 ```bash
-uv run skills/req-parser/scripts/parse_doc.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
   --input-dir "original-requirements" \
   --output-dir "cleaned-requirements/chunks"
 ```

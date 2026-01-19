@@ -223,15 +223,21 @@ POINT: {point_name}
 - P4: 边界值（边界条件）
 - P5: 低频场景
 
-# 输出格式 (Markdown)
+# 输出格式 (Markdown 文本协议 v0.2)
 
-使用 Markdown 表格格式，每个测试点生成一个独立的 `.md` 文件：
+使用 Markdown 文本协议格式，每个测试点生成一个独立的 `.md` 文件：
 
 ```markdown
-| 优先级 | 用例标题 | 操作步骤 | 预期结果 | 测试类型 | 前置条件 | 是否反向用例 |
-|--------|----------|----------|----------|----------|----------|--------------|
-| P1 | 验证... | 步骤描述 | 预期描述 | 功能 | 前置条件 | 否 |
+## [P1] 用例标题
+
+[测试类型] 功能
+[反向用例] 否
+[前置条件] 前置条件描述
+[测试步骤] 1. 步骤1。2. 步骤2
+[预期结果] 1. 预期1。2. 预期2
 ```
+
+**协议规范**: `docs/specs/testcase-text-protocol-v0.1.md`（v0.2版本）
 
 # 示例（用户名密码登录）
 
@@ -248,18 +254,43 @@ POINT: {point_name}
 ## 生成用例
 
 ```markdown
-| 优先级 | 用例标题 | 操作步骤 | 预期结果 | 测试类型 | 前置条件 | 是否反向用例 |
-|--------|----------|----------|----------|----------|----------|--------------|
-| P1 | 验证有效用户名和密码登录成功 | 输入用户名test_user，输入密码Test1234，点击登录，验证跳转到首页并显示用户名 | 跳转到/home页面，顶部显示'欢迎，test_user' | 功能 | 已注册用户test_user，密码Test1234 | 否 |
-| P3 | 验证用户名为空时登录失败 | 不输入用户名，输入密码Test1234，点击登录，验证提示'用户名不能为空' | 停留在登录页，用户名输入框下方显示红色提示'用户名不能为空' | 功能 | 进入登录页 | 是 |
-| P3 | 验证密码错误时登录失败 | 输入用户名test_user，输入错误密码WrongPass，点击登录，验证提示'用户名或密码错误' | 停留在登录页，显示提示'用户名或密码错误' | 功能 | 已注册用户test_user | 是 |
-| P4 | 验证用户名5字符时注册失败 | 输入5字符用户名abcde，输入其他有效信息，点击注册，验证提示'用户名长度6-20字符' | 停留在注册页，用户名输入框下提示'用户名长度6-20字符' | 功能 | 进入注册页 | 是 |
+## [P1] 验证有效用户名和密码登录成功
+
+[测试类型] 功能
+[反向用例] 否
+[前置条件] 已注册用户test_user，密码Test1234
+[测试步骤] 1. 输入用户名test_user，输入密码Test1234，点击登录。2. 验证跳转到首页并显示用户名
+[预期结果] 1. 登录请求成功。2. 跳转到/home页面，顶部显示'欢迎，test_user'
+
+## [P3][反向] 验证用户名为空时登录失败
+
+[测试类型] 功能
+[反向用例] 是
+[前置条件] 进入登录页
+[测试步骤] 1. 不输入用户名，输入密码Test1234，点击登录。2. 验证提示'用户名不能为空'
+[预期结果] 1. 登录请求被拒绝。2. 停留在登录页，用户名输入框下方显示红色提示'用户名不能为空'
+
+## [P3][反向] 验证密码错误时登录失败
+
+[测试类型] 功能
+[反向用例] 是
+[前置条件] 已注册用户test_user
+[测试步骤] 1. 输入用户名test_user，输入错误密码WrongPass，点击登录
+[预期结果] 1. 停留在登录页，显示提示'用户名或密码错误'
+
+## [P4][反向] 验证用户名5字符时注册失败
+
+[测试类型] 功能
+[反向用例] 是
+[前置条件] 进入注册页
+[测试步骤] 1. 输入5字符用户名abcde，输入其他有效信息，点击注册
+[预期结果] 1. 停留在注册页，用户名输入框下提示'用户名长度6-20字符'
 ```
 
 #### Step 1.3: 即时校验
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py \
   --single "test-case/{模块}/{测试点}.md"
 ```
 
@@ -295,7 +326,7 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py \
 #### Step 2.1: 全局校验
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/"
 ```
 
 **校验内容**:
@@ -308,14 +339,14 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py "test
 #### Step 2.2: 去重检测
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
 ```
 
 #### Step 2.3: 合并导出
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py "test-case/"
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
   "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
 
@@ -415,7 +446,7 @@ interface ImportRow {
 ### validate.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py [path]
 ```
 
 **校验项**:
@@ -425,19 +456,19 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py [path
 ### detect_duplicates.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py [path]
 ```
 
 ### merge.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py [path]
 ```
 
 ### to_excel.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py [input] -o [output]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py [input] -o [output]
 ```
 
 ## 异常处理
@@ -520,11 +551,16 @@ cat CLAUDE.md
       - P5: 低频场景
 
    # 输出格式
-   Markdown 表格格式，Schema 参考 `docs/specs/testcase-import-schema.md`：
+   Markdown 文本协议格式（v0.2），协议规范 `docs/specs/testcase-text-protocol-v0.1.md`：
 
-   | 优先级 | 用例标题 | 操作步骤 | 预期结果 | 测试类型 | 前置条件 | 是否反向用例 |
-   |--------|----------|----------|----------|----------|----------|--------------|
-   | P1 | 验证... | 步骤描述 | 预期描述 | 功能 | 前置条件 | 否 |
+   ```markdown
+   ## [P1] 用例标题
+
+   [测试类型] 功能
+   [反向用例] 否
+   [前置条件] 前置条件描述
+   [测试步骤] 1. 步骤1。2. 步骤2
+   [预期结果] 1. 预期1。2. 预期2
    ```
 
 3. **执行生成**
@@ -533,7 +569,7 @@ cat CLAUDE.md
 
 4. **即时校验**
    ```bash
-   uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py \
+   uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py \
      --single "test-case/{模块}/{测试点}.md"
    ```
    - 校验重点：
@@ -553,23 +589,23 @@ cat CLAUDE.md
 #### Step 2.1: 全局校验
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/"
 ```
 
 #### Step 2.2: 去重检测
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
 ```
 
 #### Step 2.3: 合并导出
 
 ```bash
 # 合并
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
 
 # 导出 Excel
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py \
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
   "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
 
@@ -649,25 +685,25 @@ interface ImportRow {
 ### validate.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/validate.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py [path]
 ```
 
 ### detect_duplicates.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/detect_duplicates.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py [path]
 ```
 
 ### merge.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/merge.py [path]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py [path]
 ```
 
 ### to_excel.py
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/scripts/to_excel.py [input] -o [output]
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py [input] -o [output]
 ```
 
 ## 异常处理

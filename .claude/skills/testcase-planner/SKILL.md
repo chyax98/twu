@@ -290,7 +290,7 @@ for paragraph in requirements:
 ### Step 6: 生成可视化编辑器
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/scripts/generate_editor.py \
+uv run "$CLAUDE_PROJECT_DIR"/scripts/generate_editor.py \
     --type plan \
     --input test-case/plan.md \
     --output test-case/plan-editor.html

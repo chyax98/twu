@@ -54,6 +54,8 @@ docs/
 
 **识别需求问题**：[requirement-issue-types.md](specs/requirement-issue-types.md)
 
+**不使用 uv？**：[NO_UV_GUIDE.md](NO_UV_GUIDE.md) - pip + venv 替代方案
+
 ---
 
 **核心原则**：

@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """
-测试用例文本协议解析器 (v0.1)
+测试用例文本协议解析器 (v0.2)
 
-基于 knowledge/2-specs/testcase-text-protocol-v0.1.md 规范
+基于 docs/specs/testcase-text-protocol-v0.1.md 规范（v0.2版本）
 
 格式示例：
     ## [P1] 验证首次登录成功
 
-    [TYPE] 功能
-    [PRE] 用户未注册；短信服务正常
+    [测试类型] 功能
+    [反向用例] 否
+    [前置条件] 用户未注册；短信服务正常
 
-    [S1] 打开登录页面，输入未注册的11位手机号，点击"获取验证码"
-    [E1] 收到6位数字验证码短信，按钮变为60秒倒计时
+    [测试步骤] 1. 打开登录页面，输入未注册的11位手机号，点击"获取验证码"。2. 输入收到的验证码，点击"登录"按钮
+    [预期结果] 1. 收到6位数字验证码短信，按钮变为60秒倒计时。2. 自动创建新账号，登录成功并跳转至首页
 
-    [S2] 输入收到的验证码，点击"登录"按钮
-    [E2] 自动创建新账号，登录成功并跳转至首页
+变更说明：
+- v0.2 使用中文字段标签和 String 格式步骤
+- 支持 `[测试类型]` `[前置条件]` `[测试步骤]` `[预期结果]` `[反向用例]` `[备注]`
+- 步骤格式：`1. xxx。2. xxx` 或 `1. xxx；2. xxx` 等
 """
 
 import re
@@ -32,17 +35,19 @@ class TestCase:
     title: str  # 用例标题
 
     # 必填字段
-    test_type: str  # [TYPE]
-    steps: List[str] = field(default_factory=list)  # [S1], [S2], ...
-    expected: List[str] = field(default_factory=list)  # [E1], [E2], ...
+    test_type: str  # [测试类型]
+    steps: List[str] = field(default_factory=list)  # 从 [测试步骤] 提取
+    expected: List[str] = field(default_factory=list)  # 从 [预期结果] 提取
 
     # 可选字段
-    precondition: str = ""  # [PRE]
-    note: str = ""  # [NOTE]
+    precondition: str = ""  # [前置条件]
+    note: str = ""  # [备注]
 
     # 元数据
     line_number: int = 0  # 用例在文件中的行号
     raw_title: str = ""  # 原始标题行
+    raw_steps: str = ""  # 原始步骤字符串
+    raw_expected: str = ""  # 原始预期结果字符串
 
 
 class ParseError(Exception):
@@ -54,11 +59,14 @@ class ParseError(Exception):
 
 
 class TextProtocolParser:
-    """文本协议解析器"""
+    """文本协议解析器（v0.2）"""
 
     # 正则表达式
-    TITLE_PATTERN = re.compile(r'^##\s*(\[P[1-5]\])(\[NEG\])?\s*(.+)$')
-    FIELD_PATTERN = re.compile(r'^\[([A-Z0-9]+)\]\s*(.*)$')
+    TITLE_PATTERN = re.compile(r'^##\s*(\[P[1-5]\])(\[反向\])?\s*(.+)$')
+    FIELD_PATTERN = re.compile(r'^\[([^\]]+)\]\s*(.*)$')
+
+    # 步骤分隔符（支持多种格式）
+    STEP_SEPARATORS = ['。', '；', '，', '\n']
 
     # 有效的测试类型
     VALID_TEST_TYPES = [
@@ -210,7 +218,7 @@ class TextProtocolParser:
         match = self.TITLE_PATTERN.match(title_line)
         if not match:
             raise ParseError(
-                f"用例标题格式错误，应为 '## [P1..P5][NEG可选] 标题'，实际: {title_line}",
+                f"用例标题格式错误，应为 '## [P1..P5][反向可选] 标题'，实际: {title_line}",
                 line_num
             )
 
@@ -220,6 +228,71 @@ class TextProtocolParser:
 
         return priority, is_negative, title
 
+    def _parse_steps(self, steps_str: str, line_num: int) -> List[str]:
+        """
+        解析步骤字符串
+
+        支持格式：
+        - 1. xxx。2. xxx
+        - 1. xxx；2. xxx
+        - 1. xxx\n2. xxx
+
+        Args:
+            steps_str: 步骤字符串
+            line_num: 行号
+
+        Returns:
+            步骤列表
+        """
+        if not steps_str:
+            return []
+
+        # 先尝试按换行分割
+        if '\n' in steps_str:
+            lines = steps_str.strip().split('\n')
+            steps = []
+            for line in lines:
+                m = re.match(r'(\d+)\.\s*(.+)', line.strip())
+                if m:
+                    num = int(m.group(1))
+                    if num != len(steps) + 1:
+                        raise ParseError(f"步骤编号不连续，期望 {len(steps) + 1}，实际 {num}", line_num)
+                    steps.append(m.group(2).strip())
+            if steps:
+                return steps
+
+        # 否则按分隔符分割
+        # 更简单的方法：使用 re.split 按 "数字. " 分割
+        # 先统一分隔符
+        text = steps_str
+        for sep in ['；', '，']:
+            text = text.replace(sep, '。')
+
+        # 分割：找到所有 "数字. " 的位置
+        parts = re.split(r'(\d+\.\s*)', text)
+
+        steps = []
+        i = 1
+        while i < len(parts):
+            # parts[i] 是 "数字. "，parts[i+1] 是内容
+            num_part = parts[i].strip()
+            match = re.match(r'(\d+)\.', num_part)
+            if match:
+                num = int(match.group(1))
+                if num != len(steps) + 1:
+                    raise ParseError(f"步骤编号不连续，期望 {len(steps) + 1}，实际 {num}", line_num)
+
+                if i + 1 < len(parts):
+                    content = parts[i + 1].strip().rstrip('。；，')
+                    if content:
+                        steps.append(content)
+            i += 2
+
+        if not steps:
+            raise ParseError(f"无法解析步骤格式: {steps_str[:50]}...", line_num)
+
+        return steps
+
     def _build_case(self, priority: str, is_negative: bool, title: str,
                     fields: Dict[str, str], line_num: int, raw_title: str) -> TestCase:
         """
@@ -227,7 +300,7 @@ class TextProtocolParser:
 
         Args:
             priority: 优先级
-            is_negative: 是否反向用例
+            is_negative: 是否反向用例（从标题提取）
             title: 标题
             fields: 字段字典
             line_num: 行号
@@ -236,31 +309,31 @@ class TextProtocolParser:
         Returns:
             测试用例对象
         """
-        # 提取步骤和预期结果
-        steps = []
-        expected = []
+        # 解析步骤和预期结果
+        raw_steps = fields.get('测试步骤', '')
+        raw_expected = fields.get('预期结果', '')
 
-        i = 1
-        while f'S{i}' in fields:
-            steps.append(fields[f'S{i}'])
-            if f'E{i}' in fields:
-                expected.append(fields[f'E{i}'])
-            else:
-                raise ParseError(f"步骤 [S{i}] 缺少对应的预期结果 [E{i}]", line_num)
-            i += 1
+        steps = self._parse_steps(raw_steps, line_num)
+        expected = self._parse_steps(raw_expected, line_num)
+
+        # 反向用例标记：优先从标题提取，其次从字段
+        if '反向用例' in fields:
+            is_negative = fields['反向用例'] in ['是', '是']
 
         # 构建用例
         case = TestCase(
             priority=priority,
             is_negative=is_negative,
             title=title,
-            test_type=fields.get('TYPE', ''),
+            test_type=fields.get('测试类型', ''),
             steps=steps,
             expected=expected,
-            precondition=fields.get('PRE', ''),
-            note=fields.get('NOTE', ''),
+            precondition=fields.get('前置条件', ''),
+            note=fields.get('备注', ''),
             line_number=line_num,
-            raw_title=raw_title
+            raw_title=raw_title,
+            raw_steps=raw_steps,
+            raw_expected=raw_expected
         )
 
         return case
@@ -275,13 +348,13 @@ class TextProtocolParser:
         """
         # 验证必填字段
         if not case.test_type:
-            raise ParseError("缺少必填字段 [TYPE]", line_num)
+            raise ParseError("缺少必填字段 [测试类型]", line_num)
 
         if not case.steps:
-            raise ParseError("缺少操作步骤 [S1]", line_num)
+            raise ParseError("缺少必填字段 [测试步骤]", line_num)
 
         if not case.expected:
-            raise ParseError("缺少预期结果 [E1]", line_num)
+            raise ParseError("缺少必填字段 [预期结果]", line_num)
 
         # 验证测试类型
         if case.test_type not in self.VALID_TEST_TYPES:
@@ -293,7 +366,7 @@ class TextProtocolParser:
         # 验证步骤和预期结果数量一致
         if len(case.steps) != len(case.expected):
             raise ParseError(
-                f"步骤数量({len(case.steps)})与预期结果数量({len(case.expected)})不一致",
+                f"测试步骤数量({len(case.steps)})与预期结果数量({len(case.expected)})不一致",
                 line_num
             )
 
@@ -311,3 +384,32 @@ def parse_test_cases(file_path: Path, strict: bool = True) -> List[TestCase]:
     """
     parser = TextProtocolParser(strict=strict)
     return parser.parse_file(file_path)
+
+
+# 测试代码
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) < 2:
+        print("用法: python parse_text_protocol.py <文件路径>")
+        sys.exit(1)
+
+    file_path = Path(sys.argv[1])
+    try:
+        cases = parse_test_cases(file_path)
+        print(f"✅ 解析成功，共 {len(cases)} 个用例\n")
+        for i, case in enumerate(cases, 1):
+            print(f"用例 {i}: [{case.priority}] {case.title}")
+            print(f"  测试类型: {case.test_type}")
+            print(f"  反向用例: {'是' if case.is_negative else '否'}")
+            print(f"  步骤数: {len(case.steps)}")
+            for j, (step, exp) in enumerate(zip(case.steps, case.expected), 1):
+                print(f"    {j}. {step} → {exp}")
+            if case.precondition:
+                print(f"  前置条件: {case.precondition}")
+            if case.note:
+                print(f"  备注: {case.note}")
+            print()
+    except ParseError as e:
+        print(f"❌ 解析失败: {e}")
+        sys.exit(1)
