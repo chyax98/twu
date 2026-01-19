@@ -50,8 +50,6 @@ cd "需求1-用户登录"
 
 ### 或：单需求使用（简单场景）
 
-### 或：单需求使用（简单场景）
-
 ```bash
 # 1. 克隆仓库
 git clone git@github.com:chyax98/twu.git

@@ -58,7 +58,7 @@ cat CLAUDE.md
 
 **参考规范**：`docs/需求处理/03-requirement-test.md`
 
-写入 `clarified-requirements/issues.md`：
+写入 `cleaned-requirements/issues.md`：
 
 ```markdown
 # 需求问题清单
@@ -126,7 +126,7 @@ cat CLAUDE.md
 ✅ **需求评审问题清单生成完成**
 
 **产物**:
-- `clarified-requirements/issues.md`
+- `cleaned-requirements/issues.md`
 
 **下一步**:
 - 将问题清单发给产品澄清

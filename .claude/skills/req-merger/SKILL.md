@@ -74,7 +74,7 @@ cat CLAUDE.md
 
 **参考规范**：`docs/需求处理/03-requirement-test.md`
 
-输出 `clarified-requirements/issues.md`：
+输出 `cleaned-requirements/issues.md`：
 
 ```markdown
 # 需求问题清单
@@ -108,11 +108,11 @@ cat CLAUDE.md
 
 #### Step 1.4: 校验格式
 
-检查生成的 `clarified-requirements/issues.md` 文件：
+检查生成的 `cleaned-requirements/issues.md` 文件：
 
 ```bash
 # 检查文件是否存在
-test -f clarified-requirements/issues.md && echo "✅ issues.md 已生成" || echo "❌ issues.md 生成失败"
+test -f cleaned-requirements/issues.md && echo "✅ issues.md 已生成" || echo "❌ issues.md 生成失败"
 ```
 
 **验证要点**：
@@ -147,13 +147,13 @@ test -f clarified-requirements/issues.md && echo "✅ issues.md 已生成" || ec
 ```bash
 # 在编辑器中打开 issues.md
 # macOS
-open clarified-requirements/issues.md
+open cleaned-requirements/issues.md
 
 # Linux
-xdg-open clarified-requirements/issues.md
+xdg-open cleaned-requirements/issues.md
 
 # Windows
-start clarified-requirements/issues.md
+start cleaned-requirements/issues.md
 ```
 
 **编辑指导**：
@@ -163,21 +163,21 @@ start clarified-requirements/issues.md
 
 #### Step 1.6: 等待用户完成
 
-用户在文本编辑器中填写 `clarified-requirements/issues.md` 的答案。
+用户在文本编辑器中填写 `cleaned-requirements/issues.md` 的答案。
 
 ### 停止点 1
 
 ⏸️ **问题识别完成，等待用户澄清**
 
 **产物**：
-- `clarified-requirements/issues.md`
+- `cleaned-requirements/issues.md`
 
 **下一步**：
 
 📝 **请在文本编辑器中编辑 issues.md**
 
 编辑指导:
-1. 打开 `clarified-requirements/issues.md`
+1. 打开 `cleaned-requirements/issues.md`
 2. 在每个问题的 `**回答**:` 部分填写答案
 3. **必须回答所有 critical 优先级问题**（warning 和 info 可选）
 4. 保存文件
@@ -192,18 +192,18 @@ start clarified-requirements/issues.md
 
 #### Step 2.1: 检查答案
 
-检查 `clarified-requirements/issues.md` 中的答案完整性：
+检查 `cleaned-requirements/issues.md` 中的答案完整性：
 
 ```bash
 # 检查 critical 问题是否都已回答
-grep -A 5 "critical" clarified-requirements/issues.md | grep -c "<!-- 请在此填写答案 -->"
+grep -A 5 "critical" cleaned-requirements/issues.md | grep -c "<!-- 请在此填写答案 -->"
 ```
 
 如果仍有未回答的 critical 问题，提示用户完成。
 
 #### Step 2.2: 整合答案
 
-1. 读取 `clarified-requirements/issues.md` 中的答案
+1. 读取 `cleaned-requirements/issues.md` 中的答案
 2. 将答案整合到需求文档中
 
 **整合策略**：
@@ -301,7 +301,7 @@ grep -A 5 "critical" clarified-requirements/issues.md | grep -c "<!-- 请在此�
 
 **产物**：
 - `clarified-requirements/index.md` (完备需求文档)
-- `clarified-requirements/issues.md` (已回答的问题清单)
+- `cleaned-requirements/issues.md` (已回答的问题清单)
 
 **质量保证**：
 - 所有问题都已得到澄清

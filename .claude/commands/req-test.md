@@ -187,10 +187,10 @@ cat cleaned-requirements/index.md
 
 ```bash
 # 创建目录(如果不存在)
-mkdir -p clarified-requirements
+mkdir -p cleaned-requirements
 
 # 写入问题清单
-# 输出到 clarified-requirements/review-questions.md
+# 输出到 cleaned-requirements/issues.md
 ```
 
 ### Phase 3: 生成沟通模板 (可选)
@@ -206,7 +206,7 @@ Hi [产品名],
 
 我已经完成需求文档的初步review,梳理了一些需要确认的问题,麻烦帮忙看下:
 
-**文档**: [附件: review-questions.md]
+**文档**: [附件: issues.md]
 
 问题按优先级分类:
 - 🔴 P0 (X个): 影响测试设计,需要优先确认
@@ -225,8 +225,7 @@ Hi [产品名],
 ✅ **问题清单生成完成**
 
 **产物**:
-- `clarified-requirements/review-questions.md` (结构化问题清单)
-- `clarified-requirements/review-template.md` (可选,沟通模板)
+- `cleaned-requirements/issues.md` (结构化问题清单)
 
 **统计**:
 ```
@@ -241,9 +240,9 @@ Hi [产品名],
 ```
 
 **下一步**:
-1. 将 `review-questions.md` 发给产品
+1. 将 `issues.md` 发给产品
 2. 收集产品的回答
-3. 将回答补充到需求文档
+3. 将回答补充到 `issues.md`
 4. 执行 `/twu:req-merge` 生成完备需求
 
 ## 核心设计理念

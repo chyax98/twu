@@ -5,7 +5,7 @@
 ### 产物格式
 
 所有阶段的产物格式规范：
-- 需求阶段：index.md、issues.md、clarified-requirements/index.md
+- 需求阶段：index.md、issues.md（在 cleaned-requirements/）、clarified-requirements/index.md
 - 测试阶段：plan.md、{模块}/{点}.md、all_cases.md、export.xlsx
 
 ### 测试用例

@@ -36,29 +36,40 @@ description: 分析需求文档，识别问题并生成完备需求
 
 #### Step 1.2: 生成问题清单
 
-输出 `cleaned-requirements/issues.json`：
+输出 `cleaned-requirements/issues.md`：
 
-```json
-[
-  {
-    "id": 1,
-    "type": "边界缺失",
-    "severity": "high",
-    "quote": "用户可以上传图片",
-    "question": "图片大小和格式有什么限制？",
-    "hint": "建议明确：支持格式（jpg/png/gif）、大小上限（如5MB）、分辨率限制",
-    "answer": ""
-  },
-  {
-    "id": 2,
-    "type": "歧义描述",
-    "severity": "medium",
-    "quote": "系统应快速响应",
-    "question": "'快速'具体指多长时间？",
-    "hint": "建议定义具体指标，如：接口响应<200ms，页面加载<2s",
-    "answer": ""
-  }
-]
+```markdown
+# 需求问题清单
+
+## 问题 1 [边界缺失 · high]
+
+**引用原文**：
+> 用户可以上传图片
+
+**问题描述**：
+图片大小和格式有什么限制？
+
+**建议**：
+建议明确：支持格式（jpg/png/gif）、大小上限（如5MB）、分辨率限制
+
+**回答**：
+<!-- 请在此填写答案 -->
+
+---
+
+## 问题 2 [歧义描述 · medium]
+
+**引用原文**：
+> 系统应快速响应
+
+**问题描述**：
+'快速'具体指多长时间？
+
+**建议**：
+建议定义具体指标，如：接口响应<200ms，页面加载<2s
+
+**回答**：
+<!-- 请在此填写答案 -->
 ```
 
 **问题类型**：
@@ -79,7 +90,7 @@ description: 分析需求文档，识别问题并生成完备需求
 ⏸️ **问题识别完成，等待用户澄清**
 
 **产物**：
-- `cleaned-requirements/issues.json`
+- `cleaned-requirements/issues.md`
 
 **下一步**：
 - 在 UI 中查看问题清单
@@ -94,7 +105,7 @@ description: 分析需求文档，识别问题并生成完备需求
 
 #### Step 2.1: 读取答案
 
-检查 `issues.json` 中的答案：
+检查 `issues.md` 中的答案：
 - 确认所有 `high` 严重度问题已回答
 - 未回答的 `medium/low` 问题标记为"待补充"
 
@@ -149,7 +160,7 @@ mkdir -p clarified-requirements
 
 | 错误 | 处理方式 |
 |------|----------|
-| issues.json 不存在 | 从 Phase 1 开始 |
+| issues.md 不存在 | 从 Phase 1 开始 |
 | 高优先级问题未回答 | 提示用户补充，不进入 Phase 2 |
 | 答案格式错误 | 提示修正后重试 |
 

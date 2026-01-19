@@ -111,7 +111,6 @@ def write_merged_file(all_cases: Dict[str, Dict[str, List[TestCase]]], output_fi
     with open(output_file, 'w', encoding='utf-8') as f:
         f.write("# 测试用例汇总\n\n")
         f.write("> 本文件由 merge.py 自动生成，包含所有测试用例\n\n")
-        f.write("---\n\n")
 
         total_cases = 0
 
@@ -129,8 +128,6 @@ def write_merged_file(all_cases: Dict[str, Dict[str, List[TestCase]]], output_fi
                     f.write(case_md)
                     f.write("\n\n")
                     total_cases += 1
-
-                f.write("---\n\n")
 
     print(f"\n✅ 合并完成: {output_file}")
     print(f"   总计 {total_cases} 个用例")
