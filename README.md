@@ -4,8 +4,6 @@
 
 **核心原则**：CLI 优先、文件驱动、分批生成、Git 纠偏、所有产物用 Markdown
 
-📖 **文档中心**：docs/README.md | 📋 **核心规范**：docs/specs/产物格式规范.md
-
 ## 快速开始
 
 ### 前置要求
@@ -25,8 +23,6 @@ powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 # 或使用 pip
 pip install uv
 ```
-
-> 💡 **没有 uv？** 见 docs/不使用uv指南.md
 
 ---
 
@@ -49,8 +45,6 @@ cd "需求1-用户登录"
 # 上传文档到 original-requirements/
 # 在 Claude Code 中执行命令
 ```
-
-**详细说明**：查看 docs/多需求管理方案.md 了解多需求管理的完整方案
 
 ---
 
@@ -113,8 +107,6 @@ my-project/                        # 你的项目
 └── pyproject.toml                 # 依赖配置（共享）
 ```
 
-**详细说明**：docs/多需求管理方案.md
-
 ### 或：单需求结构
 
 ```
@@ -152,7 +144,7 @@ twu/
 ## 常见问题
 
 **Q: 没有 uv 怎么办？**
-A: 查看 docs/不使用uv指南.md，可以使用 pip + venv 替代。
+A: 可以使用 pip + venv 替代。
 
 简单示例：
 ```bash
@@ -167,7 +159,7 @@ python .claude/skills/req-parser/scripts/parse_doc.py --input-dir ... --output-d
 A: 安装 uv 后，所有命令都可以直接在 PowerShell/CMD 中运行。
 
 **Q: 如何管理多个需求？**
-A: 推荐使用一个 TWU 工程管理多个需求，每个需求一个子目录。查看 docs/多需求管理方案.md
+A: 推荐使用一个 TWU 工程管理多个需求，每个需求一个子目录。
 
 **Q: 可以从需求子目录执行命令吗？**
 A: 可以！TWU 使用 `$CLAUDE_PROJECT_DIR` 环境变量，支持从任意子目录执行。
@@ -177,15 +169,6 @@ A: `git pull origin main` 获取最新版本。
 
 **Q: DOCX 解析失败怎么办？**
 A: 系统会自动降级到 python-docx，确保已执行 `uv sync` 安装依赖。
-
-## 更多文档
-
-- 📖 docs/README.md - 文档中心
-- 📋 docs/specs/产物格式规范.md - 核心规范
-- 🏗️ docs/多需求管理方案.md - 多需求管理方案
-- 📝 templates/CLAUDE.md - 业务背景模板
-- 🔧 docs/不使用uv指南.md - pip + venv 替代方案
-- 🐛 https://github.com/chyax98/twu/issues - 报告问题
 
 ---
 
