@@ -8,10 +8,8 @@ dependencies = [
     "docling>=2.0.0",
     "PyPDF2>=3.0.0",
     "python-docx>=1.1.0",
-
     # Excel 导出
     "openpyxl>=3.1.0",
-
     # 其他工具
     "pyyaml>=6.0",
 ]

@@ -266,32 +266,42 @@ class TextProtocolParser:
             if steps:
                 return steps
 
-        # 否则按分隔符分割
-        # 更简单的方法：使用 re.split 按 "数字. " 分割
-        # 先统一分隔符
-        text = steps_str
-        for sep in ['；', '，']:
-            text = text.replace(sep, '。')
-
-        # 分割：找到所有 "数字. " 的位置
-        parts = re.split(r'(\d+\.\s*)', text)
-
+        # 使用更精确的正则：步骤编号必须在开头或分隔符后
+        # 匹配模式：开头或分隔符后的 "数字. "
+        # 关键：步骤编号前面必须是开头、分隔符（。；，）或空格，而不是其他字符
+        
         steps = []
-        i = 1
-        while i < len(parts):
-            # parts[i] 是 "数字. "，parts[i+1] 是内容
-            num_part = parts[i].strip()
-            match = re.match(r'(\d+)\.', num_part)
-            if match:
-                num = int(match.group(1))
-                if num != len(steps) + 1:
-                    raise ParseError(f"步骤编号不连续，期望 {len(steps) + 1}，实际 {num}", line_num)
-
-                if i + 1 < len(parts):
-                    content = parts[i + 1].strip().rstrip('。；，')
-                    if content:
-                        steps.append(content)
-            i += 2
+        # 使用 findall 找到所有步骤
+        # 模式：(^|[。；，\s])(\d+)\.\s*([^。；，]+(?:[。；，]|$))
+        # 更简单的方法：按步骤编号分割，但要确保编号在正确位置
+        
+        # 先找到所有步骤编号的位置
+        # 步骤编号特征：在开头或分隔符后，后面跟 ". "
+        pattern = r'(?:^|[。；，])\s*(\d+)\.\s*'
+        
+        # 找到所有匹配
+        matches = list(re.finditer(pattern, steps_str))
+        
+        if not matches:
+            # 尝试简单格式：只有一个步骤，没有编号
+            # 或者格式不标准，返回整个字符串作为一个步骤
+            raise ParseError(f"无法解析步骤格式: {steps_str[:50]}...", line_num)
+        
+        for idx, match in enumerate(matches):
+            num = int(match.group(1))
+            if num != len(steps) + 1:
+                raise ParseError(f"步骤编号不连续，期望 {len(steps) + 1}，实际 {num}", line_num)
+            
+            # 获取步骤内容：从当前匹配结束到下一个匹配开始（或字符串结束）
+            start = match.end()
+            if idx + 1 < len(matches):
+                end = matches[idx + 1].start()
+            else:
+                end = len(steps_str)
+            
+            content = steps_str[start:end].strip().rstrip('。；，')
+            if content:
+                steps.append(content)
 
         if not steps:
             raise ParseError(f"无法解析步骤格式: {steps_str[:50]}...", line_num)
