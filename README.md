@@ -26,7 +26,7 @@ pip install uv
 
 ---
 
-### 推荐：一个 TWU 管理多个需求
+### 推荐：使用 init 脚本快速开始
 
 ```bash
 # 1. 克隆 TWU
@@ -36,19 +36,24 @@ cd my-project
 # 2. 安装依赖（一次性）
 uv sync
 
-# 3. 创建需求目录
-mkdir -p "需求1-用户登录"/{original-requirements,cleaned-requirements,clarified-requirements,test-case}
-cp templates/CLAUDE.md "需求1-用户登录/CLAUDE.md"
+# 3. 创建需求项目（自动创建目录结构、CLAUDE.md、README.md、.gitignore）
+uv run scripts/init.py --name "需求1-用户登录"
 
 # 4. 在需求目录中工作
 cd "需求1-用户登录"
-# 上传文档到 original-requirements/
-# 在 Claude Code 中执行命令
+# 填写 CLAUDE.md，上传文档到 original-requirements/
+# 在 Claude Code 中执行 /twu:req-parse
 ```
+
+**init 脚本功能**：
+- ✅ 自动创建完整目录结构
+- ✅ 复制 CLAUDE.md 模板
+- ✅ 生成 README.md 和 .gitignore
+- ✅ 提供清晰的下一步指引
 
 ---
 
-### 或：单需求使用（简单场景）
+### 或：手动创建（传统方式）
 
 ```bash
 # 1. 克隆仓库
@@ -58,9 +63,12 @@ cd twu
 # 2. 安装依赖
 uv sync
 
-# 3. 直接使用（将需求文档放入 original-requirements/）
-cp templates/CLAUDE.md ./CLAUDE.md
-# 在 Claude Code 中执行命令
+# 3. 手动创建目录
+mkdir -p "需求1-用户登录"/{original-requirements,cleaned-requirements,clarified-requirements,test-case}
+cp templates/CLAUDE.md "需求1-用户登录/CLAUDE.md"
+
+# 4. 在需求目录中工作
+cd "需求1-用户登录"
 ```
 
 ---
