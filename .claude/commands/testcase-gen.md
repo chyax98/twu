@@ -111,29 +111,21 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 #### Step 2.2: 去重检测
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/" --duplicates-only
 ```
 
 检测：
-- 完全重复（相同 name）
-- 高度相似（>90% 相似度）
+- 完全重复（相同标题）
+- 高度相似（>70% 相似度）
 - 可合并用例
 
 处理：
-- 自动删除完全重复
 - 高度相似的提示用户确认
 
-#### Step 2.3: 合并导出（兜底）
-
-**必须执行**：确保 all_cases.md 和 export.xlsx 与分文件保持同步。
+#### Step 2.3: 导出 Excel
 
 ```bash
-# 合并所有用例
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
-
-# 导出 Excel（自动添加 "AI生成: 是" 标记）
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
-  "test-case/all_cases.md" -o "test-case/export.xlsx"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py "test-case/" -o "test-case/export.xlsx"
 ```
 
 ## 停止点
@@ -141,9 +133,8 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.
 ✅ **用例生成完成**
 
 **产物**：
-- `test-case/{模块}/{测试点}.md`（分文件）
-- `test-case/all_cases.md`（合并）
-- `test-case/export.xlsx`（Excel 导出）
+- `test-case/{模块}/{测试点}.md` - Markdown 用例文件
+- `test-case/export.xlsx` - Excel 交付文件
 
 **统计**：
 ```

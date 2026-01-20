@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """
-将测试用例导出为 Excel 格式
+测试用例导出 Excel 工具（v0.2）
 
-基于 knowledge/2-specs/testcase-text-protocol-v0.1.md 规范
-支持从标签格式的 Markdown 文件导出到 Excel
+基于 docs/specs/测试用例导入规范.md 和 docs/specs/测试用例文本协议.md 规范
+
+输出格式严格遵循导入规范定义的字段：
+- 必填：优先级、用例标题、操作步骤、预期结果、测试类型
+- 可选：一级分组、二级分组、前置条件、是否反向用例、备注
 
 用法：
     python to_excel.py test-case/all_cases.md -o output.xlsx
@@ -13,7 +16,7 @@
 import sys
 import argparse
 from pathlib import Path
-from typing import List, Dict, Optional
+from typing import List, Dict
 
 try:
     from openpyxl import Workbook
@@ -26,18 +29,20 @@ except ImportError:
 from parse_text_protocol import parse_test_cases, TestCase
 
 
-# Excel 列配置
+# Excel 列配置（严格遵循 测试用例导入规范.md）
 EXCEL_COLUMNS = [
-    {"field": "item", "header": "测试模块", "width": 20},
-    {"field": "point", "header": "测试点", "width": 20},
-    {"field": "title", "header": "用例标题", "width": 40},
-    {"field": "priority", "header": "优先级", "width": 8, "center": True},
-    {"field": "precondition", "header": "前置条件", "width": 25},
-    {"field": "steps", "header": "操作步骤", "width": 50, "wrap": True},
-    {"field": "expected", "header": "预期结果", "width": 40, "wrap": True},
-    {"field": "test_type", "header": "测试类型", "width": 12, "center": True},
-    {"field": "is_negative", "header": "类型", "width": 10, "center": True},
-    {"field": "ai_generated", "header": "AI生成", "width": 10, "center": True},
+    # 必填字段
+    {"field": "优先级", "width": 8, "center": True},
+    {"field": "用例标题", "width": 40},
+    {"field": "操作步骤", "width": 50, "wrap": True},
+    {"field": "预期结果", "width": 40, "wrap": True},
+    {"field": "测试类型", "width": 12, "center": True},
+    # 可选字段
+    {"field": "前置条件", "width": 25},
+    {"field": "是否反向用例", "width": 12, "center": True},
+    {"field": "一级分组", "width": 18},
+    {"field": "二级分组", "width": 18},
+    {"field": "备注", "width": 20},
 ]
 
 
@@ -50,53 +55,34 @@ class ExcelExporter:
         self.ws = self.wb.active
         self.ws.title = sheet_name
 
-    def export(self, cases_with_meta: List[Dict], output_file: Path):
-        """
-        导出测试用例到 Excel
-
-        Args:
-            cases_with_meta: 包含元数据的用例列表
-            output_file: 输出文件路径
-        """
-        # 写入表头
+    def export(self, rows: List[Dict], output_file: Path):
+        """导出测试用例到 Excel"""
         self._write_header()
-
-        # 写入数据
-        self._write_data(cases_with_meta)
-
-        # 应用样式
+        self._write_data(rows)
         self._apply_styles()
-
-        # 保存文件
         self.wb.save(output_file)
         print(f"✅ 导出成功: {output_file}")
-        print(f"   总计 {len(cases_with_meta)} 个用例")
+        print(f"   总计 {len(rows)} 个用例")
 
     def _write_header(self):
         """写入表头"""
         for col_idx, col_config in enumerate(EXCEL_COLUMNS, 1):
             cell = self.ws.cell(row=1, column=col_idx)
-            cell.value = col_config["header"]
-            cell.font = Font(bold=True, size=11)
-            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.value = col_config["field"]
             cell.font = Font(bold=True, color="FFFFFF", size=11)
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
             cell.alignment = Alignment(horizontal="center", vertical="center")
+            self.ws.column_dimensions[get_column_letter(col_idx)].width = col_config["width"]
 
-            # 设置列宽
-            column_letter = get_column_letter(col_idx)
-            self.ws.column_dimensions[column_letter].width = col_config["width"]
-
-    def _write_data(self, cases_with_meta: List[Dict]):
+    def _write_data(self, rows: List[Dict]):
         """写入数据"""
-        for row_idx, case_data in enumerate(cases_with_meta, 2):
+        for row_idx, row_data in enumerate(rows, 2):
             for col_idx, col_config in enumerate(EXCEL_COLUMNS, 1):
                 field = col_config["field"]
-                value = case_data.get(field, "")
-
+                value = row_data.get(field, "")
                 cell = self.ws.cell(row=row_idx, column=col_idx)
                 cell.value = value
 
-                # 对齐方式
                 if col_config.get("center"):
                     cell.alignment = Alignment(horizontal="center", vertical="center")
                 elif col_config.get("wrap"):
@@ -105,115 +91,164 @@ class ExcelExporter:
                     cell.alignment = Alignment(vertical="top")
 
     def _apply_styles(self):
-        """应用样式"""
-        # 添加边框
+        """应用边框样式"""
         thin_border = Border(
             left=Side(style='thin'),
             right=Side(style='thin'),
             top=Side(style='thin'),
             bottom=Side(style='thin')
         )
-
-        for row in self.ws.iter_rows(min_row=1, max_row=self.ws.max_row, min_col=1, max_col=len(EXCEL_COLUMNS)):
+        for row in self.ws.iter_rows(min_row=1, max_row=self.ws.max_row, 
+                                      min_col=1, max_col=len(EXCEL_COLUMNS)):
             for cell in row:
                 cell.border = thin_border
 
 
-def case_to_excel_row(case: TestCase, item: str = "", point: str = "") -> Dict:
+def case_to_row(case: TestCase, item: str = "", point: str = "") -> Dict:
     """
     将测试用例对象转换为 Excel 行数据
-
-    Args:
-        case: 测试用例对象
-        item: 测试模块名
-        point: 测试点名
-
-    Returns:
-        Excel 行数据字典
+    
+    严格遵循 测试用例导入规范.md 的字段定义
     """
-    # 步骤和预期结果用中文分号连接
-    steps_str = "；".join(case.steps)
-    expected_str = "；".join(case.expected)
+    # 操作步骤和预期结果：保持原始格式（带编号）
+    # 如果有原始字符串，优先使用；否则重新构建
+    if case.raw_steps:
+        steps_str = case.raw_steps
+    else:
+        steps_str = "。".join([f"{i}. {step}" for i, step in enumerate(case.steps, 1)])
+    
+    if case.raw_expected:
+        expected_str = case.raw_expected
+    else:
+        expected_str = "。".join([f"{i}. {exp}" for i, exp in enumerate(case.expected, 1)])
 
     return {
-        "item": item,
-        "point": point,
-        "title": case.title,
-        "priority": case.priority,
-        "precondition": case.precondition,
-        "steps": steps_str,
-        "expected": expected_str,
-        "test_type": case.test_type,
-        "is_negative": "是" if case.is_negative else "否",
-        "ai_generated": "是",
+        # 必填字段
+        "优先级": case.priority,
+        "用例标题": case.title,
+        "操作步骤": steps_str,
+        "预期结果": expected_str,
+        "测试类型": case.test_type,
+        # 可选字段
+        "前置条件": case.precondition,
+        "是否反向用例": "是" if case.is_negative else "否",
+        "一级分组": item,
+        "二级分组": point,
+        "备注": case.note,
     }
 
 
-def collect_cases_from_file(file_path: Path) -> List[Dict]:
-    """
-    从单个文件收集用例
-
-    Args:
-        file_path: 文件路径
-
-    Returns:
-        包含元数据的用例列表
-    """
-    cases_with_meta = []
-
+def collect_from_file(file_path: Path, item: str = "", point: str = "") -> List[Dict]:
+    """从单个文件收集用例"""
+    rows = []
     try:
         cases = parse_test_cases(file_path, strict=False)
-
-        # 从文件路径提取模块名和测试点名
-        # 路径格式: test-case/{模块}/{测试点}.md
-        parts = file_path.parts
-        if len(parts) >= 2:
-            item = parts[-2]  # 模块名
-            point = file_path.stem  # 测试点名（不含扩展名）
-        else:
-            item = ""
-            point = file_path.stem
+        
+        # 如果未指定 item/point，从路径推断
+        if not item and not point:
+            parts = file_path.parts
+            if len(parts) >= 2:
+                item = parts[-2]
+                point = file_path.stem
+            else:
+                point = file_path.stem
 
         for case in cases:
-            row_data = case_to_excel_row(case, item, point)
-            cases_with_meta.append(row_data)
-
-        print(f"✅ {item}/{point}: {len(cases)} 个用例")
+            rows.append(case_to_row(case, item, point))
+        
+        if cases:
+            print(f"✅ {item}/{point}: {len(cases)} 个用例")
 
     except Exception as e:
         print(f"⚠️  解析失败 {file_path}: {e}")
 
-    return cases_with_meta
+    return rows
 
 
-def collect_cases_from_directory(dir_path: Path) -> List[Dict]:
-    """
-    从目录收集所有用例
+def collect_from_directory(dir_path: Path) -> List[Dict]:
+    """从目录收集所有用例"""
+    all_rows = []
 
-    Args:
-        dir_path: 目录路径
-
-    Returns:
-        包含元数据的用例列表
-    """
-    all_cases = []
-
-    # 遍历所有模块目录
     for item_dir in dir_path.iterdir():
-        if not item_dir.is_dir():
-            continue
-        if item_dir.name.startswith('.'):
+        if not item_dir.is_dir() or item_dir.name.startswith('.'):
             continue
 
-        # 遍历模块下的所有测试点文件
+        item_name = item_dir.name
         for md_file in item_dir.glob('*.md'):
             if md_file.name in ['plan.md', 'all_cases.md']:
                 continue
+            point_name = md_file.stem
+            rows = collect_from_file(md_file, item_name, point_name)
+            all_rows.extend(rows)
 
-            cases = collect_cases_from_file(md_file)
-            all_cases.extend(cases)
+    return all_rows
 
-    return all_cases
+
+def collect_from_merged_file(file_path: Path) -> List[Dict]:
+    """
+    从合并文件（all_cases.md）收集用例
+    
+    合并文件格式：
+    # 模块名
+    ## 测试点名
+    ## [P1] 用例标题
+    ...
+    """
+    rows = []
+    current_item = ""
+    current_point = ""
+    
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        
+        lines = content.split('\n')
+        i = 0
+        while i < len(lines):
+            line = lines[i].strip()
+            
+            # 一级标题：模块名
+            if line.startswith('# ') and not line.startswith('## '):
+                current_item = line[2:].strip()
+                i += 1
+                continue
+            
+            # 二级标题：可能是测试点名或用例标题
+            if line.startswith('## '):
+                # 检查是否是用例标题（包含 [P1..P5]）
+                if '[P' in line and ']' in line:
+                    # 这是用例，需要解析
+                    # 收集用例内容直到下一个 ## 或 # 或 EOF
+                    case_lines = [line]
+                    i += 1
+                    while i < len(lines):
+                        next_line = lines[i]
+                        if next_line.strip().startswith('#'):
+                            break
+                        case_lines.append(next_line)
+                        i += 1
+                    
+                    # 解析这个用例
+                    case_content = '\n'.join(case_lines)
+                    from parse_text_protocol import TextProtocolParser
+                    parser = TextProtocolParser(strict=False)
+                    cases = parser.parse_content(case_content)
+                    
+                    for case in cases:
+                        rows.append(case_to_row(case, current_item, current_point))
+                else:
+                    # 这是测试点名
+                    current_point = line[3:].strip()
+                    i += 1
+            else:
+                i += 1
+        
+        print(f"✅ 从 {file_path.name} 解析: {len(rows)} 个用例")
+        
+    except Exception as e:
+        print(f"⚠️  解析失败 {file_path}: {e}")
+    
+    return rows
 
 
 def main():
@@ -233,20 +268,23 @@ def main():
 
     # 收集用例
     if input_path.is_file():
-        cases_with_meta = collect_cases_from_file(input_path)
+        if input_path.name == 'all_cases.md':
+            rows = collect_from_merged_file(input_path)
+        else:
+            rows = collect_from_file(input_path)
     elif input_path.is_dir():
-        cases_with_meta = collect_cases_from_directory(input_path)
+        rows = collect_from_directory(input_path)
     else:
         print(f"❌ 无效的路径: {input_path}")
         sys.exit(1)
 
-    if not cases_with_meta:
+    if not rows:
         print("⚠️  没有找到任何测试用例")
         sys.exit(0)
 
-    # 导出到 Excel
+    # 导出
     exporter = ExcelExporter()
-    exporter.export(cases_with_meta, output_path)
+    exporter.export(rows, output_path)
 
 
 if __name__ == "__main__":

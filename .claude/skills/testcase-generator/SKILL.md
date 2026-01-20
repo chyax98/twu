@@ -319,35 +319,24 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 #### Step 2.1: 全局校验
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/" --check-duplicates
 ```
 
 **校验内容**:
 - Schema 格式
 - 必填字段
 - 命名规范
+- 重复检测
 - **等价类覆盖**
 - **边界值覆盖**
 
-#### Step 2.2: 去重检测
+#### Step 2.2: 导出 Excel
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py "test-case/" -o "test-case/export.xlsx"
 ```
 
-#### Step 2.3: 合并导出（兜底）
-
-**必须执行**：确保 all_cases.md 和 export.xlsx 与分文件保持同步。
-
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
-  "test-case/all_cases.md" -o "test-case/export.xlsx"
-```
-
-**说明**：
-- merge.py：合并所有 `{模块}/{测试点}.md` 到 `all_cases.md`
-- to_excel.py：导出 Excel 格式，自动添加 "AI生成: 是" 标记
+**说明**：直接遍历 `test-case/` 目录下所有 `{模块}/{测试点}.md` 文件导出。
 
 ---
 
@@ -356,9 +345,8 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.
 ✅ **用例生成完成**
 
 **产物**：
-- `test-case/{模块}/{测试点}.md`
-- `test-case/all_cases.md`
-- `test-case/export.xlsx`
+- `test-case/{模块}/{测试点}.md` - Markdown 用例文件
+- `test-case/export.xlsx` - Excel 交付文件
 
 **质量保证**：
 - 基于等价类理论生成
@@ -368,7 +356,7 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.
 **下一步**：
 - 在编辑器中查看生成的测试用例
 - 根据业务理解调整用例（AI 会通过 Git diff 学习）
-- 导出为 Excel/XMind 格式交付测试团队
+- 重新执行 `to_excel.py` 更新 Excel
 
 **统计示例**：
 ```
@@ -451,18 +439,6 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 **校验项**:
 - `--check-equivalence`: 检查等价类覆盖
 - `--check-boundary`: 检查边界值覆盖
-
-### detect_duplicates.py
-
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py [path]
-```
-
-### merge.py
-
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py [path]
-```
 
 ### to_excel.py
 
@@ -585,27 +561,16 @@ cat CLAUDE.md
 
 所有 POINT 生成完成后：
 
-#### Step 2.1: 全局校验
+#### Step 2.1: 验证 + 去重
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py "test-case/" --check-duplicates
 ```
 
-#### Step 2.2: 去重检测
+#### Step 2.2: 导出 Excel
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
-```
-
-#### Step 2.3: 合并导出
-
-```bash
-# 合并
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
-
-# 导出 Excel
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
-  "test-case/all_cases.md" -o "test-case/export.xlsx"
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py "test-case/" -o "test-case/export.xlsx"
 ```
 
 ---
@@ -631,9 +596,8 @@ git diff test-case/
 ✅ **用例生成完成**
 
 **产物**：
-- `test-case/{模块}/{测试点}.md` (Markdown 文本协议)
-- `test-case/all_cases.md` (汇总)
-- `test-case/export.xlsx` (交付物)
+- `test-case/{模块}/{测试点}.md` - Markdown 用例文件
+- `test-case/export.xlsx` - Excel 交付文件
 
 **统计**：
 ```
@@ -684,25 +648,24 @@ interface ImportRow {
 ### validate.py
 
 ```bash
+# 格式验证
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py [path]
-```
 
-### detect_duplicates.py
+# 格式验证 + 重复检测
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py [path] --check-duplicates
 
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py [path]
-```
-
-### merge.py
-
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py [path]
+# 仅重复检测
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.py [path] --duplicates-only
 ```
 
 ### to_excel.py
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py [input] -o [output]
+# 从目录导出
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py [test-case-dir] -o [output.xlsx]
+
+# 从单个文件导出
+uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py [file.md] -o [output.xlsx]
 ```
 
 ## 异常处理
