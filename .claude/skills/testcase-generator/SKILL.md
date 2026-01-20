@@ -312,7 +312,9 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 
 ---
 
-### Phase 2: 治理阶段
+### Phase 2: 治理阶段（必须执行）
+
+**重要**：AI 生成用例后，必须执行以下兜底脚本确保质量和格式一致性。
 
 #### Step 2.1: 全局校验
 
@@ -324,8 +326,8 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 - Schema 格式
 - 必填字段
 - 命名规范
-- **等价类覆盖**（新增）
-- **边界值覆盖**（新增）
+- **等价类覆盖**
+- **边界值覆盖**
 
 #### Step 2.2: 去重检测
 
@@ -333,13 +335,19 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/validate.
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_duplicates.py "test-case/"
 ```
 
-#### Step 2.3: 合并导出
+#### Step 2.3: 合并导出（兜底）
+
+**必须执行**：确保 all_cases.md 和 export.xlsx 与分文件保持同步。
 
 ```bash
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
   "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
+
+**说明**：
+- merge.py：合并所有 `{模块}/{测试点}.md` 到 `all_cases.md`
+- to_excel.py：导出 Excel 格式，自动添加 "AI生成: 是" 标记
 
 ---
 

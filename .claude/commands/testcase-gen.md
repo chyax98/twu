@@ -93,9 +93,9 @@ cat test-case/plan.md
 ✅ [3/15] 登录功能/用户名密码登录 - 生成用例完成
 ```
 
-### Phase 2: 治理阶段
+### Phase 2: 治理阶段（必须执行）
 
-所有 POINT 生成完成后：
+**重要**：AI 生成用例后，必须执行以下兜底脚本确保质量和格式一致性。
 
 #### Step 2.1: 全局校验
 
@@ -123,13 +123,15 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/detect_du
 - 自动删除完全重复
 - 高度相似的提示用户确认
 
-#### Step 2.3: 合并导出
+#### Step 2.3: 合并导出（兜底）
+
+**必须执行**：确保 all_cases.md 和 export.xlsx 与分文件保持同步。
 
 ```bash
 # 合并所有用例
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/merge.py "test-case/"
 
-# 导出 Excel
+# 导出 Excel（自动添加 "AI生成: 是" 标记）
 uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/testcase-generator/scripts/to_excel.py \
   "test-case/all_cases.md" -o "test-case/export.xlsx"
 ```
