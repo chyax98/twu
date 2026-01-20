@@ -78,13 +78,19 @@ def write_case_to_markdown(case: TestCase) -> str:
     if case.precondition:
         lines.append(f"[前置条件] {case.precondition}")
 
-    # 测试步骤（String 格式）
-    steps_str = "。".join([f"{i}. {step}" for i, step in enumerate(case.steps, 1)])
-    lines.append(f"[测试步骤] {steps_str}")
+    # 测试步骤（优先使用原始字符串，保持格式一致）
+    if case.raw_steps:
+        lines.append(f"[测试步骤] {case.raw_steps}")
+    else:
+        steps_str = "。".join([f"{i}. {step}" for i, step in enumerate(case.steps, 1)])
+        lines.append(f"[测试步骤] {steps_str}")
 
-    # 预期结果（String 格式）
-    expected_str = "。".join([f"{i}. {exp}" for i, exp in enumerate(case.expected, 1)])
-    lines.append(f"[预期结果] {expected_str}")
+    # 预期结果（优先使用原始字符串，保持格式一致）
+    if case.raw_expected:
+        lines.append(f"[预期结果] {case.raw_expected}")
+    else:
+        expected_str = "。".join([f"{i}. {exp}" for i, exp in enumerate(case.expected, 1)])
+        lines.append(f"[预期结果] {expected_str}")
 
     # 备注（可选）
     if case.note:

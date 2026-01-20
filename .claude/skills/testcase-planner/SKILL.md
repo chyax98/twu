@@ -287,35 +287,12 @@ for paragraph in requirements:
   - ✅ 正交实验: 组合项减少（避免爆炸）
 ```
 
-### Step 6: 生成可视化编辑器
-
-```bash
-uv run "$CLAUDE_PROJECT_DIR"/scripts/generate_editor.py \
-    --type plan \
-    --input test-case/plan.md \
-    --output test-case/plan-editor.html
-```
-
-### Step 7: 打开浏览器
-
-```bash
-# macOS
-open test-case/plan-editor.html
-
-# Linux
-xdg-open test-case/plan-editor.html
-
-# Windows
-start test-case/plan-editor.html
-```
-
 ## 停止点
 
 ✅ **测试规划完成**
 
 **产物**：
 - `test-case/plan.md` (含风险等级)
-- `test-case/plan-editor.html` (可视化编辑器)
 
 **质量保证**：
 - 需求覆盖率 100%
@@ -323,18 +300,9 @@ start test-case/plan-editor.html
 - 风险驱动的优先级
 
 **下一步**：
-
-🌐 **已在浏览器中打开测试规划编辑器**
-
-请在浏览器中:
-1. 查看所有测试项（ITEM）和测试点（POINT）
-2. 点击展开按钮查看每个 ITEM 的 POINT 列表
-3. 调整风险等级、添加/删除 ITEM/POINT
-4. 查看统计卡片（按风险分布）
-5. 完成后点击「导出 Markdown」按钮
-6. 将导出的文件保存到原位置覆盖 `test-case/plan.md`
-
-确认后执行 `/twu:testcase-gen`
+- 在编辑器中查看 `test-case/plan.md`
+- 调整测试项（ITEM）和测试点（POINT）
+- 确认后执行 `/twu:testcase-gen`
 
 ## 规划原则（基于理论）
 

@@ -37,6 +37,7 @@ EXCEL_COLUMNS = [
     {"field": "expected", "header": "预期结果", "width": 40, "wrap": True},
     {"field": "test_type", "header": "测试类型", "width": 12, "center": True},
     {"field": "is_negative", "header": "类型", "width": 10, "center": True},
+    {"field": "ai_generated", "header": "AI生成", "width": 10, "center": True},
 ]
 
 
@@ -144,6 +145,7 @@ def case_to_excel_row(case: TestCase, item: str = "", point: str = "") -> Dict:
         "expected": expected_str,
         "test_type": case.test_type,
         "is_negative": "是" if case.is_negative else "否",
+        "ai_generated": "是",
     }
 
 
