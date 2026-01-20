@@ -56,23 +56,6 @@ def create_directory_structure(target_dir: Path) -> list[str]:
     return created, existed
 
 
-def copy_claude_template(target_dir: Path, project_root: Path) -> bool:
-    """复制CLAUDE.md模板"""
-    template_path = project_root / "templates" / "CLAUDE.md"
-    target_path = target_dir / "CLAUDE.md"
-
-    if not template_path.exists():
-        print(f"⚠️  警告: 模板文件不存在 {template_path}")
-        return False
-
-    if target_path.exists():
-        print(f"📁 CLAUDE.md 已存在,跳过复制")
-        return False
-
-    shutil.copy2(template_path, target_path)
-    return True
-
-
 def create_gitignore(target_dir: Path) -> bool:
     """创建.gitignore文件"""
     gitignore_path = target_dir / ".gitignore"
@@ -170,7 +153,6 @@ def print_summary(
     project_name: str,
     created_dirs: list,
     existed_dirs: list,
-    copied_claude: bool,
     created_gitignore: bool,
     created_readme: bool,
 ):
@@ -192,10 +174,6 @@ def print_summary(
             print(f"   - {d}/")
 
     print(f"\n📄 文件:")
-    if copied_claude:
-        print(f"   ✅ CLAUDE.md (从模板复制)")
-    else:
-        print(f"   📁 CLAUDE.md (已存在)")
 
     if created_gitignore:
         print(f"   ✅ .gitignore (新建)")
@@ -204,11 +182,18 @@ def print_summary(
         print(f"   ✅ README.md (新建)")
 
     print("\n" + "="*60)
+    print("📋 业务背景说明:")
+    print("="*60)
+    print("\n  所有需求共享根目录的 CLAUDE.md 文件")
+    print("  无需为每个需求单独创建")
+
+    print("\n" + "="*60)
     print("下一步操作:")
     print("="*60)
 
-    print(f"\n1. 【必需】填写业务背景:")
-    print(f"   编辑 {target_dir}/CLAUDE.md")
+    print(f"\n1. 【必需】填写业务背景（所有需求共享）:")
+    print(f"   编辑根目录的 CLAUDE.md")
+    print(f"   包含: 技术栈、通用业务规则、系统架构等")
 
     print(f"\n2. 【必需】上传需求文档:")
     print(f"   将PDF/Word/图片文件放入 {target_dir}/original-requirements/")
@@ -255,9 +240,6 @@ def init_project(project_name: str = None, target_path: Path = None) -> int:
     # 创建目录结构
     created_dirs, existed_dirs = create_directory_structure(target_dir)
 
-    # 复制CLAUDE.md模板
-    copied_claude = copy_claude_template(target_dir, project_root)
-
     # 创建.gitignore
     created_gitignore = create_gitignore(target_dir)
 
@@ -270,7 +252,6 @@ def init_project(project_name: str = None, target_path: Path = None) -> int:
         project_name,
         created_dirs,
         existed_dirs,
-        copied_claude,
         created_gitignore,
         created_readme,
     )
