@@ -70,19 +70,13 @@ def write_case_to_markdown(case: TestCase) -> str:
     # 标题
     neg_tag = "[反向]" if case.is_negative else ""
     lines.append(f"## [{case.priority}]{neg_tag} {case.title}")
-    lines.append("")
 
     # 测试类型
     lines.append(f"[测试类型] {case.test_type}")
 
-    # 反向用例标记
-    lines.append(f"[反向用例] {'是' if case.is_negative else '否'}")
-
     # 前置条件（可选）
     if case.precondition:
         lines.append(f"[前置条件] {case.precondition}")
-
-    lines.append("")
 
     # 测试步骤（String 格式）
     steps_str = "。".join([f"{i}. {step}" for i, step in enumerate(case.steps, 1)])
@@ -94,7 +88,6 @@ def write_case_to_markdown(case: TestCase) -> str:
 
     # 备注（可选）
     if case.note:
-        lines.append("")
         lines.append(f"[备注] {case.note}")
 
     return "\n".join(lines)
