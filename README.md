@@ -93,6 +93,51 @@ cd "需求1-用户登录"
 
 ## 目录结构
 
+### 核心概念
+
+TWU 采用 **单工具多需求** 的设计：
+- ✅ 克隆一次 TWU 仓库
+- ✅ 在根目录下创建多个需求子目录
+- ✅ 所有需求共享 `.claude/` 配置
+
+### 完整结构示例
+
+```
+twu/                           # TWU 根目录（克隆的仓库）
+├── .claude/                   # ← TWU 核心配置（所有需求共享）
+│   ├── commands/              #    5 个斜杠命令
+│   ├── skills/                #    5 个技能实现
+│   ├── hooks/
+│   └── settings.json
+├── scripts/                   # 辅助脚本
+│   └── init.py
+├── templates/                 # 模板文件
+│   └── CLAUDE.md
+├── pyproject.toml             # Python 依赖（所有需求共享）
+├── 需求1-用户登录/             # ← 需求子目录（init 脚本创建）
+│   ├── CLAUDE.md              #    业务背景（每个需求独立）
+│   ├── original-requirements/ #    原始文档
+│   ├── cleaned-requirements/  #    清洗结果
+│   ├── clarified-requirements/#    完备需求
+│   └── test-case/             #    测试用例
+├── 需求2-订单管理/             # ← 另一个需求
+│   └── ...
+└── README.md
+```
+
+### 关键点
+
+| 文件/目录 | 位置 | 说明 |
+|----------|------|------|
+| `.claude/` | TWU 根目录 | 所有需求共享，不需要复制 |
+| `CLAUDE.md` | 每个需求子目录 | 每个需求独立的业务背景 |
+| `pyproject.toml` | TWU 根目录 | 所有需求共享依赖配置 |
+| 需求工作目录 | TWU 根目录下的子目录 | init 脚本自动创建 |
+
+**详细说明**: 参见 [docs/目录结构说明.md](docs/目录结构说明.md)
+
+---
+
 ### 推荐：多需求结构
 
 ```
