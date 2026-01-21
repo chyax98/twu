@@ -1,6 +1,6 @@
 ---
 name: req-merger
-description: 需求分析器 - 对需求文档进行深度分析,从完整性、明确性、一致性等维度识别问题,生成问题清单供用户澄清,最终输出完备需求。当用户执行 /twu:req-merge 命令或需要合并需求澄清结果时使用。
+description: 需求分析器 - 对需求文档进行深度分析,从完整性、明确性、一致性等维度识别问题,生成问题清单供用户澄清,最终输出完备需求。当用户执行 /req-merge 命令或需要合并需求澄清结果时使用。
 allowed-tools: Read, Write, Bash
 ---
 
@@ -12,7 +12,7 @@ allowed-tools: Read, Write, Bash
 
 ## 触发条件
 
-- 用户执行 `/twu:req-merge` 命令
+- 用户执行 `/req-merge` 命令
 - `cleaned-requirements/index.md` 存在
 
 ---
@@ -511,7 +511,7 @@ grep -A 5 "critical" cleaned-requirements/issues.md | grep -c "<!-- 请在此填
 
 **下一步**:
 - 在UI中确认完备需求
-- 执行 `/twu:testcase-plan` 生成测试规划
+- 执行 `/testcase-plan` 生成测试规划
 
 ---
 
@@ -600,7 +600,7 @@ grep -A 5 "critical" cleaned-requirements/issues.md | grep -c "<!-- 请在此填
 
 | 错误 | 处理方式 |
 |------|----------|
-| 需求文档不存在 | 提示先执行 `/twu:req-parse` |
+| 需求文档不存在 | 提示先执行 `/req-parse` |
 | 高优先级问题未回答 | 阻止进入Phase 2,提示用户完成 |
 | 答案格式错误 | 提示修正后重试 |
 | issues.md不存在 | 从Phase 1开始 |
@@ -641,4 +641,4 @@ grep -A 5 "critical" cleaned-requirements/issues.md | grep -c "<!-- 请在此填
 **下一步**:
 - 人工审阅完备需求文档
 - 确认无误后进入测试用例阶段
-- 执行 `/twu:testcase-plan` 开始测试规划
+- 执行 `/testcase-plan` 开始测试规划

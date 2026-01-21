@@ -1,6 +1,6 @@
 ---
 name: testcase-planner
-description: 测试规划器 - 基于软件测试理论(等价类划分、边界值分析、场景法)将完备需求拆解为结构化的测试规划,输出测试项(ITEM)和测试点(POINT)。当用户执行 /twu:testcase-plan 命令或需要生成测试规划时使用。
+description: 测试规划器 - 基于软件测试理论(等价类划分、边界值分析、场景法)将完备需求拆解为结构化的测试规划,输出测试项(ITEM)和测试点(POINT)。当用户执行 /testcase-plan 命令或需要生成测试规划时使用。
 allowed-tools: Read, Write, Bash
 ---
 
@@ -14,7 +14,7 @@ allowed-tools: Read, Write, Bash
 
 ## 触发条件
 
-- 用户执行 `/twu:testcase-plan` 命令
+- 用户执行 `/testcase-plan` 命令
 - `clarified-requirements/index.md` 存在
 
 ---
@@ -169,7 +169,7 @@ POINT: 用户名密码登录
 - 密码长度: 同上
 - 特殊字符: 允许/不允许边界
 
-这些边界在/twu:testcase-gen阶段生成具体用例
+这些边界在 /testcase-gen 阶段生成具体用例
 ```
 
 ### Step 3: 覆盖性检查
@@ -424,7 +424,7 @@ for paragraph in requirements:
 | 错误 | 处理方式 |
 |------|----------|
 | 需求覆盖率<100% | 列出未覆盖需求点,补充POINT |
-| 等价类识别不清 | 提示需求不明确,建议先执行 `/twu:req-test` |
+| 等价类识别不清 | 提示需求不明确,建议先执行 `/req-test` |
 | POINT数量过多 | 检查是否有组合爆炸,应用正交实验 |
 | 风险等级缺失 | 基于业务影响和技术复杂度评估 |
 
@@ -461,4 +461,4 @@ for paragraph in requirements:
 **下一步**:
 - 在编辑器中查看 `test-case/plan.md`
 - 调整测试项(ITEM)和测试点(POINT)
-- 确认后执行 `/twu:testcase-gen`
+- 确认后执行 `/testcase-gen`

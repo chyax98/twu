@@ -20,6 +20,11 @@ from pathlib import Path
 docling_available = False
 try:
     from docling.document_converter import DocumentConverter
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.datamodel.base_models import InputFormat
+    from docling.document_converter import PdfFormatOption, WordFormatOption
+    from docling.backend.docling_parse_backend import DoclingParseDocumentBackend
+    from docling.pipeline_options import WordPipelineOptions
     docling_available = True
 except ImportError:
     pass
@@ -45,7 +50,24 @@ def convert_with_docling(file_path: Path) -> str:
         return None
     try:
         print(f"🚀 [Docling] 正在解析: {file_path.name}")
-        converter = DocumentConverter()
+
+        # 配置 PDF Pipeline 选项
+        pipeline_options = PdfPipelineOptions()
+        pipeline_options.generate_picture_images = True
+        pipeline_options.generate_table_images = True
+        pipeline_options.images_scale = 2.0
+
+        # 配置 Word Pipeline 选项
+        word_options = WordPipelineOptions()
+        word_options.generate_picture_images = True
+
+        # 创建格式选项
+        format_options = {
+            InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
+            InputFormat.DOCX: WordFormatOption(pipeline_options=word_options),
+        }
+
+        converter = DocumentConverter(format_options=format_options)
         result = converter.convert(file_path)
         return result.document.export_to_markdown()
     except Exception as e:
@@ -74,6 +96,17 @@ def convert_pdf_with_pypdf2(file_path: Path) -> str:
         return None
 
 
+def convert_table_to_markdown(table) -> str:
+    """将 Word 表格转换为 Markdown 表格"""
+    rows = []
+    for i, row in enumerate(table.rows):
+        cells = [cell.text.strip().replace('\n', ' ') for cell in row.cells]
+        rows.append('| ' + ' | '.join(cells) + ' |')
+        if i == 0:
+            rows.append('| ' + ' | '.join(['---'] * len(cells)) + ' |')
+    return '\n'.join(rows)
+
+
 def convert_docx_with_python_docx(file_path: Path) -> str:
     """使用 python-docx 转换 DOCX"""
     if not python_docx_available:
@@ -83,10 +116,10 @@ def convert_docx_with_python_docx(file_path: Path) -> str:
         doc = Document(file_path)
         text_parts = []
 
+        # 提取段落
         for para in doc.paragraphs:
             text = para.text.strip()
             if text:
-                # 根据样式判断是否为标题
                 if para.style.name.startswith('Heading'):
                     level = para.style.name.replace('Heading ', '')
                     if level.isdigit():
@@ -95,6 +128,11 @@ def convert_docx_with_python_docx(file_path: Path) -> str:
                         text_parts.append(f"## {text}\n")
                 else:
                     text_parts.append(f"{text}\n")
+
+        # 提取表格
+        for table in doc.tables:
+            md_table = convert_table_to_markdown(table)
+            text_parts.append(f"\n{md_table}\n")
 
         return "\n".join(text_parts) if text_parts else None
     except Exception as e:

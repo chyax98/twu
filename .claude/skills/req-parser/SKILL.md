@@ -1,6 +1,6 @@
 ---
 name: req-parser
-description: 文档解析器 - 将 PDF/Word/图片等原始文档转换为标准 Markdown。当用户执行 /twu:req-parse 命令或需要解析需求文档时使用。支持 PDF、Word、纯文本、图片等多种格式。
+description: 文档解析器 - 将 PDF/Word/图片等原始文档转换为标准 Markdown。当用户执行 /req-parse 命令或需要解析需求文档时使用。支持 PDF、Word、纯文本、图片等多种格式。
 allowed-tools: Read, Write, Bash, Glob
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: Read, Write, Bash, Glob
 
 ## 触发条件
 
-- 用户执行 `/twu:req-parse` 命令
+- 用户执行 `/req-parse` 命令
 - 目录中存在需要解析的文档（PDF、Word、图片等）
 
 ## 支持格式
@@ -120,7 +120,7 @@ cleaned-requirements/
 
 **下一步**：
 - 在 UI 中查看解析结果
-- 确认无误后执行 `/twu:req-test`
+- 确认无误后执行 `/req-test`
 
 ## 异常处理
 
