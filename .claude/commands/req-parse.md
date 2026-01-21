@@ -2,7 +2,7 @@
 description: 解析原始需求文档，转换为标准 Markdown 格式
 ---
 
-# /twu:req-parse - 需求解析
+# /req-parse - 需求解析
 
 将 `original-requirements/` 目录下的原始需求文档（PDF、Word、图片等）解析为标准 Markdown，输出到 `cleaned-requirements/` 目录。
 
@@ -81,7 +81,7 @@ cat cleaned-requirements/chunks/*.md > cleaned-requirements/index.md
 
 **下一步**：
 - 在 UI 中查看 `cleaned-requirements/index.md`
-- 确认内容无误后执行 `/twu:req-test`
+- 确认内容无误后执行 `/req-test`
 
 ## 异常处理
 
@@ -95,6 +95,6 @@ cat cleaned-requirements/chunks/*.md > cleaned-requirements/index.md
 ## 用法
 
 ```bash
-/twu:req-parse              # 解析所有文件
-/twu:req-parse --force      # 强制重新解析（覆盖已有结果）
+/req-parse              # 解析所有文件
+/req-parse --force      # 强制重新解析（覆盖已有结果）
 ```

@@ -42,7 +42,7 @@ uv run scripts/init.py --name "需求1-用户登录"
 # 4. 在需求目录中工作
 cd "需求1-用户登录"
 # 填写 CLAUDE.md，上传文档到 original-requirements/
-# 在 Claude Code 中执行 /twu:req-parse
+# 在 Claude Code 中执行 /req-parse
 ```
 
 **init 脚本功能**：
@@ -76,11 +76,11 @@ cd "需求1-用户登录"
 ## 核心命令
 
 ```bash
-/twu:req-parse      # 解析需求文档
-/twu:req-test       # 生成需求问题清单
-/twu:req-merge      # 合并需求澄清，生成完备需求
-/twu:testcase-plan  # 生成测试规划
-/twu:testcase-gen   # 生成测试用例
+/req-parse      # 解析需求文档
+/req-test       # 生成需求问题清单
+/req-merge      # 合并需求澄清，生成完备需求
+/testcase-plan  # 生成测试规划
+/testcase-gen   # 生成测试用例
 ```
 
 ## 跨平台支持
@@ -181,7 +181,7 @@ twu/
 ## 架构说明
 
 **TWU 采用 Claude Code Standalone 模式**：
-- `.claude/commands/` - 5 个斜杠命令（/twu:req-parse 等）
+- `.claude/commands/` - 5 个斜杠命令（/req-parse 等）
 - `.claude/skills/` - 5 个技能定义（自动调用）
 - `.claude/hooks/` - 会话结束 Hook
 - `.claude/settings.json` - 配置文件

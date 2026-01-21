@@ -2,7 +2,7 @@
 description: 根据测试规划分批生成测试用例
 ---
 
-# /twu:testcase-gen - 用例生成
+# /testcase-gen - 用例生成
 
 根据 `test-case/plan.md` 中的测试规划，分批生成测试用例，输出到 `test-case/{模块}/{测试点}.md`。
 
@@ -12,7 +12,7 @@ description: 根据测试规划分批生成测试用例
    ```bash
    ls test-case/plan.md
    ```
-   - 如果不存在，提示先执行 `/twu:testcase-plan`
+   - 如果不存在，提示先执行 `/testcase-plan`
 
 2. **检查需求文件**
    - 确保 `clarified-requirements/index.md` 存在（作为生成上下文）
@@ -233,8 +233,8 @@ git diff test-case/
 ## 用法
 
 ```bash
-/twu:testcase-gen                    # 生成所有未生成的 POINT
-/twu:testcase-gen --force            # 强制重新生成所有
-/twu:testcase-gen --item "登录功能"   # 只生成指定 ITEM
-/twu:testcase-gen --skip-export      # 跳过合并导出阶段
+/testcase-gen                    # 生成所有未生成的 POINT
+/testcase-gen --force            # 强制重新生成所有
+/testcase-gen --item "登录功能"   # 只生成指定 ITEM
+/testcase-gen --skip-export      # 跳过合并导出阶段
 ```

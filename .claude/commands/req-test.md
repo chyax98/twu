@@ -3,7 +3,7 @@ description: 生成需求评审问题清单 - 帮助测试人员发现需求中�
 allowed-tools: Read, Write, Bash, Glob
 ---
 
-# /twu:req-test - 需求评审问题生成
+# /req-test - 需求评审问题生成
 
 **核心价值**: 把"你不知道该问什么问题"变成"AI帮你生成结构化的质疑清单"。
 
@@ -11,7 +11,7 @@ allowed-tools: Read, Write, Bash, Glob
 
 ## 触发时机
 
-- 需求已经过 `/twu:req-parse` 清洗
+- 需求已经过 `/req-parse` 清洗
 - 准备进入需求评审阶段
 - 需要向产品确认需求细节
 
@@ -23,7 +23,7 @@ ls cleaned-requirements/index.md
 ```
 
 **如果文件不存在**:
-- 提示用户先执行 `/twu:req-parse`
+- 提示用户先执行 `/req-parse`
 - 或手动创建需求文档
 
 ## 执行流程
@@ -243,7 +243,7 @@ Hi [产品名],
 1. 将 `issues.md` 发给产品
 2. 收集产品的回答
 3. 将回答补充到 `issues.md`
-4. 执行 `/twu:req-merge` 生成完备需求
+4. 执行 `/req-merge` 生成完备需求
 
 ## 核心设计理念
 
@@ -274,7 +274,7 @@ Hi [产品名],
 
 | 错误 | 处理方式 |
 |------|----------|
-| 需求文档不存在 | 提示先执行 /twu:req-parse |
+| 需求文档不存在 | 提示先执行 /req-parse |
 | 需求文档为空 | 提示检查文件内容 |
 | 无法识别问题 | 提示需求可能过于简单或过于复杂,建议人工review |
 | CLAUDE.md未填写 | 警告:缺少业务背景会影响问题识别质量 |
@@ -294,6 +294,6 @@ Hi [产品名],
 ## 用法
 
 ```bash
-/twu:req-test              # 生成问题清单
-/twu:req-test --verbose    # 显示详细分析过程
+/req-test              # 生成问题清单
+/req-test --verbose    # 显示详细分析过程
 ```

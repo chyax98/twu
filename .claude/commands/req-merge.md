@@ -2,7 +2,7 @@
 description: 分析需求文档，识别问题并生成完备需求
 ---
 
-# /twu:req-merge - 需求分析
+# /req-merge - 需求分析
 
 对 `cleaned-requirements/` 进行深度分析，识别缺失、歧义、矛盾等问题，生成问题清单供用户澄清，最终输出完备需求到 `clarified-requirements/`。
 
@@ -12,7 +12,7 @@ description: 分析需求文档，识别问题并生成完备需求
    ```bash
    ls cleaned-requirements/index.md
    ```
-   - 如果不存在，提示先执行 `/twu:req-parse`
+   - 如果不存在，提示先执行 `/req-parse`
 
 2. **检查业务背景**
    - 读取 `CLAUDE.md` 获取项目背景信息
@@ -154,7 +154,7 @@ mkdir -p clarified-requirements
 
 **下一步**：
 - 在 UI 中确认完备需求
-- 执行 `/twu:testcase-plan` 生成测试规划
+- 执行 `/testcase-plan` 生成测试规划
 
 ## 异常处理
 
@@ -167,8 +167,8 @@ mkdir -p clarified-requirements
 ## 用法
 
 ```bash
-/twu:req-merge           # 开始分析
-/twu:req-merge --skip    # 跳过问题识别，直接生成完备需求（慎用）
+/req-merge           # 开始分析
+/req-merge --skip    # 跳过问题识别，直接生成完备需求（慎用）
 ```
 
 ## 思考链（CoT）示例

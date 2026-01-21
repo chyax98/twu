@@ -2,7 +2,7 @@
 description: 根据完备需求生成测试规划（测试项 + 测试点）
 ---
 
-# /twu:testcase-plan - 测试规划
+# /testcase-plan - 测试规划
 
 将 `clarified-requirements/` 中的完备需求拆解为结构化的测试规划，输出测试项（Item）和测试点（Point）到 `test-case/plan.md`。
 
@@ -12,7 +12,7 @@ description: 根据完备需求生成测试规划（测试项 + 测试点）
    ```bash
    ls clarified-requirements/index.md
    ```
-   - 如果不存在，提示先执行 `/twu:req-merge`
+   - 如果不存在，提示先执行 `/req-merge`
 
 2. **检查已有规划**
    - 如果 `test-case/plan.md` 已存在，询问是覆盖还是增量更新
@@ -114,7 +114,7 @@ mkdir -p test-case
 **下一步**：
 - 在 UI 中查看思维导图形式的规划
 - 可调整 ITEM/POINT 的层级和名称
-- 确认后执行 `/twu:testcase-gen`
+- 确认后执行 `/testcase-gen`
 
 ## 规划原则
 
@@ -164,7 +164,7 @@ mkdir -p test-case
 ## 用法
 
 ```bash
-/twu:testcase-plan              # 生成测试规划
-/twu:testcase-plan --force      # 强制覆盖已有规划
-/twu:testcase-plan --append     # 增量追加到已有规划
+/testcase-plan              # 生成测试规划
+/testcase-plan --force      # 强制覆盖已有规划
+/testcase-plan --append     # 增量追加到已有规划
 ```
