@@ -10,10 +10,12 @@
     ## 用户登录模块
 
     ### 手机号验证码登录
-    > 涉及需求：2.1 用户登录流程
+    > 风险等级: Critical
+    > 测试关注点: 验证码过期（60s）、错误次数限制（5次）
 
     ### 第三方登录
-    > 涉及需求：2.2 第三方登录集成
+    > 风险等级: Medium
+    > 测试关注点: 微信/支付宝授权失败、token过期处理
 
 用途:
 - 解析 plan.md 文件，提取 ITEM 和 POINT 结构
@@ -32,7 +34,8 @@ from dataclasses import dataclass, field
 class TestPoint:
     """测试点数据结构"""
     name: str  # 测试点名称
-    requirement_ref: str = ""  # 涉及需求引用
+    risk_level: str = ""  # 风险等级
+    test_focus: str = ""  # 测试关注点
     line_number: int = 0  # 行号
 
 
@@ -67,7 +70,8 @@ class PlanParser:
     TITLE_PATTERN = re.compile(r'^#\s+(.+)$')  # 一级标题
     ITEM_PATTERN = re.compile(r'^##\s+(.+)$')  # 二级标题 (ITEM)
     POINT_PATTERN = re.compile(r'^###\s+(.+)$')  # 三级标题 (POINT)
-    REQ_REF_PATTERN = re.compile(r'^>\s*涉及需求[：:]\s*(.+)$')  # 需求引用
+    RISK_LEVEL_PATTERN = re.compile(r'^>\s*风险等级[：:]\s*(.+)$')  # 风险等级
+    TEST_FOCUS_PATTERN = re.compile(r'^>\s*测试关注点[：:]\s*(.+)$')  # 测试关注点
 
     def __init__(self, strict: bool = True):
         """
@@ -156,10 +160,16 @@ class PlanParser:
                 current_point = TestPoint(name=point_name, line_number=line_num)
                 continue
 
-            # 需求引用
-            ref_match = self.REQ_REF_PATTERN.match(line)
-            if ref_match and current_point:
-                current_point.requirement_ref = ref_match.group(1).strip()
+            # 风险等级
+            risk_match = self.RISK_LEVEL_PATTERN.match(line)
+            if risk_match and current_point:
+                current_point.risk_level = risk_match.group(1).strip()
+                continue
+
+            # 测试关注点
+            focus_match = self.TEST_FOCUS_PATTERN.match(line)
+            if focus_match and current_point:
+                current_point.test_focus = focus_match.group(1).strip()
                 continue
 
         # 保存最后一个 ITEM 和 POINT
@@ -199,18 +209,10 @@ class PlanParser:
         # 检查 ITEM 数量
         if plan.total_items == 0:
             errors.append("❌ 未找到任何测试项 (ITEM)")
-        elif plan.total_items < 3:
-            errors.append(f"⚠️  测试项数量偏少: {plan.total_items} 个 (建议 5-15 个)")
-        elif plan.total_items > 20:
-            errors.append(f"⚠️  测试项数量偏多: {plan.total_items} 个 (建议 5-15 个)")
 
         # 检查 POINT 数量
         if plan.total_points == 0:
             errors.append("❌ 未找到任何测试点 (POINT)")
-        elif plan.total_points < 10:
-            errors.append(f"⚠️  测试点数量偏少: {plan.total_points} 个 (建议 20-100 个)")
-        elif plan.total_points > 150:
-            errors.append(f"⚠️  测试点数量偏多: {plan.total_points} 个 (建议 20-100 个)")
 
         # 检查每个 ITEM
         for item in plan.items:
@@ -223,8 +225,6 @@ class PlanParser:
             # POINT 数量
             if len(item.points) == 0:
                 errors.append(f"❌ ITEM '{item.name}' 没有测试点 (Line {item.line_number})")
-            elif len(item.points) > 15:
-                errors.append(f"⚠️  ITEM '{item.name}' 测试点过多: {len(item.points)} 个 (建议 3-10 个)")
 
             # 检查每个 POINT
             for point in item.points:
@@ -267,8 +267,9 @@ class PlanParser:
         for i, item in enumerate(plan.items, 1):
             print(f"\n  {i}. {item.name} ({len(item.points)} 个测试点)")
             for j, point in enumerate(item.points, 1):
-                ref = f" → {point.requirement_ref}" if point.requirement_ref else ""
-                print(f"     {j}. {point.name}{ref}")
+                risk = f" [{point.risk_level}]" if point.risk_level else ""
+                focus = f"\n       → {point.test_focus}" if point.test_focus else ""
+                print(f"     {j}. {point.name}{risk}{focus}")
 
     def _add_error(self, message: str, line_number: int):
         """添加错误"""

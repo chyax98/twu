@@ -1,67 +1,68 @@
 ---
 name: req-parser
-description: 文档解析器 - 将 PDF/Word/图片等原始文档转换为标准 Markdown。当用户执行 /req-parse 命令或需要解析需求文档时使用。支持 PDF、Word、纯文本、图片等多种格式。
+description: 解析原始需求文档为 Markdown
 allowed-tools: Read, Write, Bash, Glob
 ---
 
-# 文档解析器（req-parser）
+# 需求解析 Skill
 
-将 `original-requirements/` 目录下的各类文档解析为标准 Markdown 格式，统一输出到 `cleaned-requirements/`。
+## 目标
 
-## 触发条件
+把各种格式的原始需求文档转换成统一的 Markdown 格式，确保可读性和可测试性。
 
-- 用户执行 `/req-parse` 命令
-- 目录中存在需要解析的文档（PDF、Word、图片等）
+## 输入输出
 
-## 支持格式
+- **输入**：`original-requirements/`（PDF/DOCX/图片等各种格式）
+- **输出**：`cleaned-requirements/index.md`、`cleaned-requirements/assets/`（图片）
 
-| 格式 | 扩展名 | 解析方式 |
-|------|--------|----------|
-| PDF | `.pdf` | Docling 解析，失败降级 PyPDF2 |
-| Word | `.docx`, `.doc` | Docling 解析 |
-| 纯文本 | `.txt`, `.md` | 直接复制 |
-| 图片 | `.png`, `.jpg`, `.jpeg` | 多模态识别 + 复制到 assets |
+## 核心原则
+
+1. **忠实还原**：不改变原文意思，严格依据原文
+2. **格式修复**：修复乱码、格式错乱等问题
+3. **图片转文字**：用详细描述替代图片占位符
+4. **上下文连贯**：确保文档逻辑清晰
 
 ## 执行流程
 
-### Step 1: 扫描文件
+### 1. 解析流程
 
-```python
-# 伪代码
-files = glob("original-requirements/*")
-for f in files:
-    classify(f)  # 分类：需解析 / 直接复制 / 需OCR
-```
+1. 扫描 `original-requirements/` 目录
+2. 识别文件类型（PDF/DOCX/图片/纯文本）
+3. 调用解析脚本处理文件：
+   - **PDF/DOCX**：调用 `.claude/skills/req-parser/scripts/parse_doc.py`，脚本会自动解析并生成 Markdown 片段到 `chunks/`
+   - **图片**：提取到 `assets/`，在片段中插入占位符
+   - **纯文本**：直接复制到 `chunks/`
+4. AI 读取 `chunks/` 中的所有 Markdown 片段
+5. AI 合并所有片段到 `index.md`（同时替换图片占位符为描述）
 
-**输出**：文件分类报告
-
-### Step 2: 解析文档
-
-**PDF/Word 文档**：
+**解析脚本调用**：
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
+uv run .claude/skills/req-parser/scripts/parse_doc.py \
   --input-dir "original-requirements" \
   --output-dir "cleaned-requirements/chunks"
 ```
 
-脚本逻辑：
-1. 使用 Docling 进行高质量解析
-2. 提取文本、表格、图片
-3. 保持文档结构（标题、列表、段落）
-4. 图片保存到 `assets/` 并生成引用
+### 2. 图片处理
 
-**纯文本/Markdown**：
+图片处理分两步：
 
-直接复制到 `chunks/` 目录
+**步骤1：解析时**
+- 提取图片到 `cleaned-requirements/assets/`
+- 在文档中插入占位符：`<!-- image: figure-1.png -->`
 
-**图片文件**：
+**步骤2：生成 index.md 时**
+- 读取所有图片占位符
+- 用多模态能力生成详细描述
+- 替换占位符为描述文字
+- 最终 index.md 中不包含占位符，只有图片描述
 
-1. 复制到 `cleaned-requirements/assets/`
-2. 使用多模态能力生成描述
-3. 创建对应的 `.md` 文件包含图片引用和描述
+**描述要求**：
+- 说明图片类型（原型图/流程图/表格截图/示意图）
+- 列出图片中的关键元素
+- 解释图片的含义和作用
 
-**⚠️ 多模态分析引导**：
+**多模态分析引导**：
 
 在分析原型图或界面截图时，必须进行深度思考和详细描述：
 
@@ -71,29 +72,120 @@ uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
 4. **业务逻辑推理**：根据界面元素推理业务流程和功能意图
 5. **状态识别**：识别不同状态（正常、禁用、错误、加载等）
 
-**描述要求**：
+**描述格式要求**：
 - 使用结构化的 Markdown 格式（标题、列表、表格）
 - 明确标注每个交互元素的位置和功能
 - 提取所有可见的文字内容（包括按钮文字、提示文本等）
 - 说明页面的业务场景和用户操作流程
 
-### Step 3: 合并输出
+### 3. 格式修复
 
-```bash
-# 按文件名排序合并所有 chunks
-for f in $(ls cleaned-requirements/chunks/*.md | sort); do
-  cat "$f" >> cleaned-requirements/index.md
-  echo -e "\n---\n" >> cleaned-requirements/index.md
-done
+常见问题及处理：
+
+**问题1：乱码**
+- 根据上下文推理正确内容
+- 推理限度：必须有明确依据，不能臆测
+
+**问题2：格式错乱**
+- 修复标题层级
+- 修复列表格式
+- 修复表格结构
+
+**问题3：重复内容**
+- 保留第一次出现的内容
+- 删除重复部分
+
+### 4. 合并规则
+
+将 `chunks/` 下的所有文件合并到 `index.md`：
+
+1. 按需求文档的逻辑顺序排列
+2. 每个文件内容之间用 `---` 分隔
+3. 添加来源标注：`<!-- 来源：文件名.md -->`
+
+## 示例
+
+### 示例1：图片处理
+
+**解析时生成**：
+```markdown
+用户登录流程如下：
+
+<!-- image: login-flow.png -->
 ```
 
-### Step 4: 验证结果
+**AI 读取后替换为**：
+```markdown
+用户登录流程如下：
 
-检查项：
-- [ ] `index.md` 存在且非空
-- [ ] 图片引用路径正确
-- [ ] 无乱码或格式错误
-- [ ] 原始文件都已处理
+[流程图描述]
+这是一个登录流程图，包含以下步骤：
+1. 用户输入手机号和验证码
+2. 系统验证验证码有效性
+3. 验证成功后跳转到首页
+4. 验证失败显示错误提示
+
+图中还标注了两个分支：
+- 验证码过期：提示"验证码已过期，请重新获取"
+- 验证码错误：提示"验证码错误，还可尝试X次"
+```
+
+### 示例2：格式修复
+
+**原文（乱码）**：
+```
+用户可以上传图片，支持jpg、png、gif格式，大小不超过5MB。
+用户可以上传图片，支持jpg、png、gif格式，大小不超过5MB。（重复）
+```
+
+**修复后**：
+```
+用户可以上传图片，支持jpg、png、gif格式，大小不超过5MB。
+```
+
+### 示例3：合并文件
+
+**chunks/ 目录**：
+```
+PRD.md
+原型图.md
+接口文档.md
+```
+
+**合并后的 index.md**：
+```markdown
+<!-- 来源：PRD.md -->
+
+# 产品需求文档
+...
+
+---
+
+<!-- 来源：原型图.md -->
+
+# 原型设计
+...
+
+---
+
+<!-- 来源：接口文档.md -->
+
+# 接口说明
+...
+```
+
+## 检查清单
+
+- [ ] 所有文件都已解析
+- [ ] 图片已提取到 assets/
+- [ ] 图片占位符已替换为描述
+- [ ] 图片描述准确（特别是原型图和界面截图）
+- [ ] 表格结构完整（无错行、错列）
+- [ ] 格式问题已修复
+- [ ] 没有乱码
+- [ ] 没有重复内容
+- [ ] 已生成 index.md
+- [ ] 文档逻辑连贯
 
 ## 产物结构
 
@@ -108,19 +200,6 @@ cleaned-requirements/
     ├── figure-1.png
     └── figure-2.png
 ```
-
-## 停止点
-
-✅ **解析完成**
-
-**产物**：
-- `cleaned-requirements/index.md`
-- `cleaned-requirements/chunks/`
-- `cleaned-requirements/assets/`
-
-**下一步**：
-- 在 UI 中查看解析结果
-- 确认无误后执行 `/req-test`
 
 ## 异常处理
 
@@ -137,7 +216,7 @@ cleaned-requirements/
 ### parse_doc.py
 
 ```bash
-uv run "$CLAUDE_PROJECT_DIR"/.claude/skills/req-parser/scripts/parse_doc.py \
+uv run .claude/skills/req-parser/scripts/parse_doc.py \
   --input-dir <输入目录> \
   --output-dir <输出目录> \
   [--force]  # 强制覆盖已有文件

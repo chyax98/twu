@@ -5,6 +5,7 @@
 功能：
 - 扫描输入目录下的 PDF/DOCX/DOC/PPTX
 - 使用 Docling 转换为 Markdown（优先）
+- 提取图片到 assets 目录
 - 降级方案：PDF用PyPDF2，DOCX用python-docx
 - 输出到指定目录
 
@@ -13,6 +14,7 @@
 """
 
 import argparse
+import base64
 import sys
 from pathlib import Path
 
@@ -23,8 +25,6 @@ try:
     from docling.datamodel.pipeline_options import PdfPipelineOptions
     from docling.datamodel.base_models import InputFormat
     from docling.document_converter import PdfFormatOption, WordFormatOption
-    from docling.backend.docling_parse_backend import DoclingParseDocumentBackend
-    from docling.pipeline_options import WordPipelineOptions
     docling_available = True
 except ImportError:
     pass
@@ -44,10 +44,10 @@ except ImportError:
     pass
 
 
-def convert_with_docling(file_path: Path) -> str:
-    """使用 Docling 转换文档"""
+def convert_with_docling(file_path: Path, assets_dir: Path = None):
+    """使用 Docling 转换文档，返回 (markdown_content, image_count)"""
     if not docling_available:
-        return None
+        return None, 0
     try:
         print(f"🚀 [Docling] 正在解析: {file_path.name}")
 
@@ -57,22 +57,72 @@ def convert_with_docling(file_path: Path) -> str:
         pipeline_options.generate_table_images = True
         pipeline_options.images_scale = 2.0
 
-        # 配置 Word Pipeline 选项
-        word_options = WordPipelineOptions()
-        word_options.generate_picture_images = True
-
-        # 创建格式选项
+        # 创建格式选项（仅 PDF 需要特殊配置，DOCX 使用默认）
         format_options = {
             InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
-            InputFormat.DOCX: WordFormatOption(pipeline_options=word_options),
         }
 
         converter = DocumentConverter(format_options=format_options)
         result = converter.convert(file_path)
-        return result.document.export_to_markdown()
+
+        # 提取并保存图片
+        image_count = 0
+        image_filenames = []
+        if assets_dir and hasattr(result.document, 'pictures') and result.document.pictures:
+            assets_dir.mkdir(parents=True, exist_ok=True)
+            print(f"📷 发现 {len(result.document.pictures)} 张图片")
+
+            for i, pic in enumerate(result.document.pictures):
+                if hasattr(pic, 'image') and pic.image and hasattr(pic.image, 'uri'):
+                    uri = str(pic.image.uri)
+
+                    # 解析 base64 数据
+                    if uri.startswith('data:image/'):
+                        parts = uri.split(',', 1)
+                        if len(parts) == 2:
+                            mime_type = parts[0].split(':')[1].split(';')[0]
+                            ext = mime_type.split('/')[-1]
+                            base64_data = parts[1]
+
+                            # 解码并保存
+                            try:
+                                image_data = base64.b64decode(base64_data)
+                                image_filename = f"figure-{i+1}.{ext}"
+                                image_path = assets_dir / image_filename
+                                image_path.write_bytes(image_data)
+                                image_filenames.append(image_filename)
+                                image_count += 1
+                                print(f"  ✅ 保存图片 {i+1}: {image_filename} ({len(image_data)} bytes)")
+                            except Exception as img_err:
+                                print(f"  ⚠️  图片 {i+1} 保存失败: {img_err}")
+                                image_filenames.append(None)
+                    else:
+                        image_filenames.append(None)
+                else:
+                    image_filenames.append(None)
+
+        markdown_content = result.document.export_to_markdown()
+
+        # 替换占位符为带文件名的格式
+        if image_filenames:
+            lines = markdown_content.split('\n')
+            new_lines = []
+            image_index = 0
+            for line in lines:
+                if line.strip() == '<!-- image -->':
+                    if image_index < len(image_filenames) and image_filenames[image_index]:
+                        new_lines.append(f"<!-- image: {image_filenames[image_index]} -->")
+                    else:
+                        new_lines.append(line)
+                    image_index += 1
+                else:
+                    new_lines.append(line)
+            markdown_content = '\n'.join(new_lines)
+
+        return markdown_content, image_count
     except Exception as e:
         print(f"⚠️  [Docling] 失败: {e}")
-        return None
+        return None, 0
 
 
 def convert_pdf_with_pypdf2(file_path: Path) -> str:
@@ -140,7 +190,7 @@ def convert_docx_with_python_docx(file_path: Path) -> str:
         return None
 
 
-def process_file(input_file: Path, output_dir: Path):
+def process_file(input_file: Path, output_dir: Path, assets_dir: Path):
     """处理单个文件"""
     output_path = output_dir / f"{input_file.stem}.md"
     if output_path.exists():
@@ -148,7 +198,7 @@ def process_file(input_file: Path, output_dir: Path):
         return
 
     # 优先使用 Docling
-    content = convert_with_docling(input_file)
+    content, image_count = convert_with_docling(input_file, assets_dir)
 
     # 根据文件类型选择降级方案
     if not content:
@@ -160,7 +210,10 @@ def process_file(input_file: Path, output_dir: Path):
 
     if content:
         output_path.write_text(content, encoding='utf-8')
-        print(f"✅ 已写入: {output_path.name}")
+        if image_count > 0:
+            print(f"✅ 已写入: {output_path.name} (包含 {image_count} 张图片)")
+        else:
+            print(f"✅ 已写入: {output_path.name}")
     else:
         print(f"❌ 解析失败，无法提取内容: {input_file.name}")
         print(f"   提示: 请确保已安装依赖 (uv sync)")
@@ -184,13 +237,16 @@ def main():
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
+    # 创建 assets 目录（在 output_dir 的父目录下）
+    assets_dir = args.output_dir.parent / "assets"
+
     supported_exts = {'.pdf', '.docx', '.doc', '.pptx'}
     found = False
 
     for f in args.input_dir.iterdir():
         if f.is_file() and f.suffix.lower() in supported_exts:
             found = True
-            process_file(f, args.output_dir)
+            process_file(f, args.output_dir, assets_dir)
         elif f.is_file() and f.suffix.lower() in {'.md', '.txt'}:
             # 直接复制纯文本
             dest = args.output_dir / f"{f.stem}.md"
